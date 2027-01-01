@@ -1,0 +1,10 @@
+# Local Godot files and runtime data
+.godot/
+*.log
+*.csv
+juggernaut_mod.cfg
+*.zip
+*.pck
+*.exe
+*.dll
+.env*
