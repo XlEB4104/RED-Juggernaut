@@ -1,5 +1,16 @@
 # RED Juggernaut · Host HP 2.4
 
+## Credits
+
+- **Original mod:** [Juggernaut - Modded Gamemode](https://www.nexusmods.com/standardprocedures/mods/22) by **RED** (Nexus Mods: **REDprocedure**).
+- **Unofficial Host HP edition:** maintained by [XlEB4104](https://github.com/XlEB4104).
+
+Thank you to RED for creating the original game mode, its gameplay mechanics and the code this edition builds on.
+
+Условия автора приведены в разделе **Permissions and credits** на [странице оригинала](https://www.nexusmods.com/standardprocedures/mods/22). Указание авторства не заменяет разрешения на изменение и распространение мода.
+
+## О моде
+
 Режим «Джаггернаут» для **Standard Procedures 1.0.10**. Мод устанавливает только создатель лобби. Остальные игроки подключаются с обычной игрой.
 
 **[Скачать исходники мода (ZIP)](https://github.com/XlEB4104/RED-Juggernaut/archive/refs/heads/main.zip)** · [Справочник классов и полная инструкция](README-RU.txt) · [Релизы](https://github.com/XlEB4104/RED-Juggernaut/releases)

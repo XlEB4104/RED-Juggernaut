@@ -1,5 +1,10 @@
 RED Juggernaut • Host HP 2.4 • 32P • 100 Hunters • Standard Procedures 1.0.10
 
+Автор оригинального мода Juggernaut - Modded Gamemode — RED (на Nexus Mods: REDprocedure).
+Оригинал и условия автора: https://www.nexusmods.com/standardprocedures/mods/22
+Неофициальную расширенную версию Host HP поддерживает XlEB4104.
+Спасибо RED за оригинальный режим, его механику и исходный код.
+
 Объединённая версия 2.4: 32 игрока, 100 охотников, 22 босса и личная шкала HP.
 В F7 → HP feedback выберите способ показа HP. В F7 → Hit shake настройте
 реакцию камеры на попадания. По умолчанию: Bar + alerts и Normal.
