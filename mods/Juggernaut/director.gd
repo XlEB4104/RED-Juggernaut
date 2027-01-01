@@ -1,5 +1,5 @@
 extends Node
-# RED Juggernaut Host HP 2.3 32P: only the lobby host installs this edition.
+# RED Juggernaut Host HP 2.4 32P: only the lobby host installs this edition.
 const HUNTER = 1  # Zelenomash side
 const JUGG = 2    # SMOG side
 var round_seconds := 360   # set by the tweak sliders
@@ -1072,10 +1072,119 @@ func _log_balance(winner: int, kit_name: String, secs: int) -> void:
 		f.close()
 
 
+# One round, both Twins. Only HP actually removed by an attributed hit counts.
+var hunter_scores := {}
+var boss_scores := {}
+var observed_hits := {}
+var scored_victims := {}
+
+
+func _record_hunter(id: int) -> void:
+	if id <= 0 or hunter_scores.has(id) or _is_jugg(id):
+		return
+	var nick := _name_of(id).replace("\n", " ").replace("\r", " ").replace("\t", " ").strip_edges().left(16)
+	hunter_scores[id] = {"id": id, "nick": nick if nick != "" else "Hunter",
+			"damage": 0.0, "hits": 0, "heads": 0, "order": 0}
+
+
+func _observe_hit(bone: HumanBone, args: Array) -> void:
+	var h = bone.human
+	if not is_instance_valid(h) or h.team != HUNTER or h.id <= 0 or not h.alive or h.protected or args.size() < 3 or str(args[2]).is_empty():
+		return
+	var source = bone.get_node_or_null(NodePath(args[2]))
+	if source is Player and boss_scores.has(source.id):
+		observed_hits[h.get_instance_id()] = {"id":source.id, "before":clampf(h.blood, 0.0, 100.0)}
+
+
+func _finish_hit(h: Human) -> void:
+	var key := h.get_instance_id()
+	if not observed_hits.has(key):
+		return
+	var hit: Dictionary = observed_hits[key]
+	observed_hits.erase(key)
+	boss_scores[hit.id].damage += maxf(0.0, hit.before - clampf(h.blood, 0.0, 100.0))
+
+
+func _score_death(h: Human) -> void:
+	_finish_hit(h)
+	if boss_scores.has(h.id):
+		if boss_scores[h.id].seconds < 0:
+			boss_scores[h.id].seconds = int(round_clock)
+		return
+	if h.team != HUNTER or h.id <= 0 or h.death_contributors.is_empty() or scored_victims.has(h.get_instance_id()):
+		return
+	var killer: int = h.death_contributors[-1]
+	if boss_scores.has(killer):
+		scored_victims[h.get_instance_id()] = true
+		boss_scores[killer].kills += 1
+
+var score_sequence := 0
+
+func _credit_hunter(id: int, lost: float, head: bool) -> void:
+	if id <= 0 or lost <= 0.0 or _is_jugg(id) or not (gm is GamemodeManager):
+		return
+	if not gm.player_stats.has(id) or gm.get_player_stat(id, "team") != HUNTER:
+		return
+	_record_hunter(id)
+	var row: Dictionary = hunter_scores[id]
+	row.damage += lost
+	row.hits += 1
+	if head:
+		row.heads += 1
+	score_sequence += 1
+	row.order = score_sequence
+
+
+func _higher_score(a: Dictionary, b: Dictionary) -> bool:
+	# Round once, after summing, so the displayed totals and tie breaks agree.
+	var da := roundi(a.damage * 10.0)
+	var db := roundi(b.damage * 10.0)
+	if da != db:
+		return da > db
+	if a.heads != b.heads:
+		return a.heads > b.heads
+	return a.order < b.order
+
+
+func _round_stats() -> Dictionary:
+	if not boss_scores.is_empty() and gm is GamemodeManager:
+		for id in gm.player_stats:
+			if gm.get_player_stat(id, "team") == HUNTER:
+				_record_hunter(id)
+	var rows := hunter_scores.values()
+	rows.sort_custom(_higher_score)
+	var lines := PackedStringArray()
+	for boss in boss_scores.values():
+		var secs := int(round_clock) if boss.seconds < 0 else int(boss.seconds)
+		lines.append("JUGGERNAUT  %s" % boss.nick)
+		lines.append("%d:%02d alive | K: %d | %.1f DMG" % [secs / 60, secs % 60, boss.kills, boss.damage])
+	var total := 0.0
+	for row in rows:
+		total += row.damage
+	var mvp := ""
+	if total > 0.0:
+		mvp = "HUNTER MVP: %s (%d%%)" % [rows[0].nick, roundi(100.0 * rows[0].damage / total)]
+		lines.append(mvp)
+	if not rows.is_empty():
+		lines.append("HUNTERS  |  DMG  /  HITS  /  HS")
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		lines.append("#%d %s  |  %.1f / %d / %d" % [i + 1, row.nick, row.damage, row.hits, row.heads])
+	return {"mvp":mvp, "board":"\n".join(lines)}
+
+
+func _send_round_stats(stats: Dictionary) -> void:
+	if not Network.is_host or solo_survivor or not (gm is GamemodeManager) or stats.board.is_empty():
+		return
+	Globals.send_system_message(0, stats.board)
+	_log(stats.board)
+
+
 func _end_round(winner: int, timed_out := false) -> void:
 	if game_ended:
 		return
 	game_ended = true
+	var stats := _round_stats()
 	_reset_hp()
 	_kill_zombies()
 	if winner == JUGG:
@@ -1083,9 +1192,9 @@ func _end_round(winner: int, timed_out := false) -> void:
 	else:
 		wins_hunter += 1
 	_news_text("SURVIVORS %d  -  %d JUGGERNAUT.  FIRST TO %d." % [wins_hunter, wins_jugg, wins_needed])
-	var secs: int = maxi(int(round_seconds - gm.round_timer.time_left), 0)
+	var secs: int = int(round_clock)
 	var kit_name: String = JUGG_KITS[jugg_kit][0] if jugg_kit >= 0 else "Juggernaut"
-	var report := "ROUND REPORT: %s, %d:%02d, %d survivors killed." % [kit_name, secs / 60, secs % 60, jugg_kills]
+	var report := "ROUND REPORT: %s | %d:%02d | Kills: %d." % [kit_name, secs / 60, secs % 60, jugg_kills]
 	if winner == JUGG and last_fallen != "":
 		report += " Last to fall: %s." % last_fallen
 	elif timed_out:
@@ -1093,6 +1202,7 @@ func _end_round(winner: int, timed_out := false) -> void:
 	elif winner != JUGG and slayer != "" and slayer != "0":
 		report += " Final blow: %s." % slayer
 	Globals.send_system_message(0, report)
+	_send_round_stats(stats)
 	_log_balance(winner, kit_name, secs)
 	if winner == JUGG:
 		gm.profit_logger.add_police_profit(1000, "The Juggernaut survives!")
@@ -1343,6 +1453,8 @@ func _on_human_killed(human: Human) -> void:
 		if human.death_contributors.size() > 0 and _is_jugg(human.death_contributors[-1]):
 			_kill_perk(human)
 		return
+	if not game_ended:
+		_score_death(human)
 	_boss_died(human)
 	var victim: String = _name_of(human.id)
 	if human.id != jugg_id and human.team == HUNTER:
@@ -1699,6 +1811,11 @@ func _reset_hp() -> void:
 	if Network.get("juggernaut_damage") == _host_hit:
 		Network.set("juggernaut_damage", Callable())
 	boss_hp.clear()
+	hunter_scores.clear()
+	boss_scores.clear()
+	observed_hits.clear()
+	scored_victims.clear()
+	score_sequence = 0
 	intel_clock = 0.0
 
 
@@ -1715,11 +1832,17 @@ func _begin_hp() -> void:
 			_log("HP: missing live SMOG body for %s" % id)
 			continue
 		_register_boss(h)
+	if gm is GamemodeManager:
+		for id in gm.player_stats:
+			if gm.get_player_stat(id, "team") == HUNTER:
+				_record_hunter(id)
 	Network.set("juggernaut_damage", _host_hit)
 	_log("HOST HP: %d per boss, roles=%d" % [hp_limit, boss_hp.size()])
 
 
 func _register_boss(h: Human) -> void:
+	var nick := _name_of(h.id).replace("\n"," ").replace("\r"," ").strip_edges().left(16)
+	boss_scores[h.id] = {"nick": nick, "damage":0.0, "kills":0, "seconds":-1}
 	boss_hp[h.id] = {"body": h, "hp": float(hp_limit), "blood": clampf(h.blood, 0.0, 100.0),
 			"last": hp_limit, "delay": 0.0, "refresh": 0.0, "display": 0, "warned": 100, "warning_delay": 0.0,
 			"cooldown": 0.0, "impact": 0.0, "duration": 0.0,
@@ -1743,6 +1866,17 @@ func _host_hit(bone: HumanBone, args: Array, method: String) -> bool:
 	if not Network.is_host or game_ended or not is_instance_valid(gm) or gm.current_phase != PH.INGAME:
 		return false
 	var h = bone.human
+	# Secondary bone calls are nested inside the original hit. Only the
+	# outer call should measure the change in blood across the whole hit.
+	if is_instance_valid(h) and h.team == HUNTER and args.size() > 3 and int(args[3]) <= 1:
+		return false
+	if method == "after_damage":
+		if is_instance_valid(h):
+			_finish_hit(h)
+		return false
+	if method == "RPC_take_damage" and is_instance_valid(h) and h.team == HUNTER:
+		_observe_hit(bone, args)
+		return false
 	if not is_instance_valid(h) or h.team != JUGG or not boss_hp.has(h.id) or args.is_empty():
 		return false
 	var state: Dictionary = boss_hp[h.id]
@@ -1771,14 +1905,18 @@ func _host_hit(bone: HumanBone, args: Array, method: String) -> bool:
 	_queue_impact(state, bone, kind, damage)
 	if damage == 0.0:
 		return true
+	var source_id := 0
 	if args.size() > 2 and not str(args[2]).is_empty():
 		var shooter = bone.get_node_or_null(NodePath(args[2]))
 		if shooter is Player and shooter.id > 0:
+			source_id = shooter.id
 			h.death_contributors.append(shooter.id)
 			if bone.is_head:
 				Globals.log_action(shooter.id, Globals.ACTION_TYPE.HEADSHOT, 1)
 			Globals.log_action(h.id, Globals.ACTION_TYPE.HURT, 1)
+	var before := float(state.hp)
 	_spend_hp(state, damage)
+	_credit_hunter(source_id, before - float(state.hp), bone.is_head)
 	return true
 
 
@@ -1905,6 +2043,8 @@ func _tick_hp(delta: float) -> void:
 		var state: Dictionary = boss_hp[id]
 		var h = state.body
 		if not is_instance_valid(h) or not h.alive or state.hp <= 0.0:
+			if boss_scores.has(id) and boss_scores[id].seconds < 0:
+				boss_scores[id].seconds = int(round_clock)
 			continue
 		# Account for observed native losses (e.g. falls). Clients can apply
 		# these locally before any host callback. Do not count regeneration.
