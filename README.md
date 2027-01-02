@@ -2,7 +2,7 @@
 
 [Русский](#русский) · [English](#english)
 
-**[Скачать / Download RED-Juggernaut.zip](https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip)** · v2.6.5 · Standard Procedures 1.0.10
+**[Скачать / Download RED-Juggernaut.zip](https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip)** · v2.7.1 · Standard Procedures 1.0.10
 
 ## Русский
 
@@ -15,9 +15,15 @@
 Охотники побеждают, если убьют босса или продержатся до конца раунда. Задача джаггернаута — устранить всех охотников. В режиме **Twins** хост задаёт запас HP основного босса, а у второго всегда **200 HP**. Если один из них погибает, второй продолжает бой.
 
 - **До 32 мест**, включая хоста. В меню создания лобби можно выбрать меньше.
-- **137 классов охотников**. Каждый раунд все охотники видят одни и те же четыре карточки. В режиме Classic без ручного выбора колода проходит полный цикл за 35 раундов.
+- **137 классов охотников**. Каждый охотник выбирает из четырёх личных карточек. В режиме Classic без ручного выбора колода проходит полный цикл за 35 раундов.
 - **34 класса босса**. Например, Phoenix один раз переживает смертельную потерю HP, а Collector зарабатывает щит за убийства.
 - **1000, 1250, 1500 или 2000 HP**. Персональная шкала, предупреждения на 50%, 25% и 10%, настраиваемая тряска камеры.
+
+### Личные карты в 2.7.1
+
+По умолчанию у каждого охотника своя случайная четвёрка. Номер слота относится только к твоей раздаче: если двое выбрали первую карту, они получат каждый свой класс и его способности. Отдельные классы у разных игроков могут совпасть. Next Hunter Card закрепляет первую карту для всех на одну раздачу, остальные три остаются личными. При позднем входе в начавшийся бой класс выбирается автоматически из личной четвёрки.
+
+F7 → Карты → Личные карты охотников / Personal cards: выключи для общей четвёрки. Изменение вступает в силу при следующей раздаче. Параметр сохраняется в личных профилях. Встроенные пресеты включают личную раздачу.
 
 ### Двуязычные карточки в 2.6.5
 
@@ -39,7 +45,7 @@
 
 Цвет и подпись в описании показывают редкость. Она не меняет снаряжение, здоровье или способности. В каждой четвёрке разные классы. Случайные карты предыдущего раунда не повторяются в следующем. Хост может закрепить любой класс первым через **Next Hunter Card**, даже если он только что выпадал.
 
-**Classic** возвращает прежнюю общую колоду без цветовых меток на карточках. Режим сохраняется и применяется со следующей раздачи. Выбор босса и частота событий не меняются.
+**Classic** возвращает равномерную колоду без цветовых меток на карточках. Режим сохраняется и применяется со следующей раздачи. Выбор босса и частота событий не меняются.
 
 ### Редкие события в 2.6.3
 
@@ -84,6 +90,15 @@ F7 → Event pickup: Random (по умолчанию), Bandage, Beer или Gas 
 
 ### Меню хоста · F7
 
+F7 открывает шесть вкладок. Все 27 ползунков и переключатели личных карт и фоновых новостей сохраняются автоматически. «Далее» означает, что настройка вступит в силу при следующем запуске соответствующего этапа, а не перезапустит текущий бой.
+
+- Матч: длительность раунда, победы, выбор класса (30/60/90/120 с), пауза после готовности (1/4/8 с или полный таймер), финальный экран (6/12/20/30 с), поздний вход (выкл./60/120/180 с). В Last Stand вход всегда закрыт. Выбор босса: случайный с возможными повторами, с учётом ожидания (по умолчанию), очередь по самому долгому ожиданию или случайный без повтора. При равном ожидании решает жребий. Назначение хоста важнее очереди.
+- Босс: базовые HP, броня, шлем, ускорение, удар спартанца и урон зомби. Auto HP добавляет 0/25/50/75 HP за каждого живого охотника сверх четырёх на старте боя. Максимум 3500 HP. Пример: 1000 базовых HP, +50 и 12 охотников дают 1400 HP. Поздний вход и изменение ползунка не меняют текущие HP. Второй Twins всегда получает 200 HP. Возврат шлема: выкл./45/60/90 с.
+- Припасы: оружие на старте (0/2/4/6), точки лечения (0/4/6/8, по два предмета) и запасные магазины (0–3 на оружие). Comeback один раз выдаёт стимулятор и бинт, когда осталось не больше 1/4, 1/3 или 1/2 отряда, если на старте было от трёх охотников. Можно отключить. Last Stand: вручную или за 30/60/90 с до конца, с 1/3/4/5 магазинами. Здесь же настраиваются редкие события.
+- Карты: выбор класса босса и первой карты охотника, редкость, индикация HP, тряска камеры и лента новостей. Интервал фоновых заголовков — 6/12/30/60 с.
+- Профили: Стандарт, Блиц, Выживание и Вечеринка. Выбери и нажми «Применить». Пресет заменяет текущие настройки. Перед этим можно записать свои в один из трёх слотов. Замена занятого слота требует двух нажатий за 5 с. Сброс не удаляет слоты. Счёт, имена игроков и разовые назначения в профиль не записываются.
+- Хост: прежние действия с игроками и раундом, ручной Last Stand, эффекты и одиночные проверки.
+
 | Настройка | Что делает |
 | --- | --- |
 | Next Juggernaut Class | Задаёт класс босса на следующий раунд |
@@ -99,7 +114,7 @@ F7 → Event pickup: Random (по умолчанию), Bandage, Beer или Gas 
 
 ### Проверка и удаление
 
-Версия 2.6.5 проверена офлайн в двух конфигурациях загрузки, включая крепление баллонов в обеих руках. Лимит в меню и распределение мест проверены на тестовых данных, а не в матче с 32 реальными участниками.
+Версия 2.7.1 проверена офлайн в двух конфигурациях загрузки, включая крепление баллонов в обеих руках. Лимит в меню и распределение мест проверены на тестовых данных, а не в матче с 32 реальными участниками.
 
 Для удаления закрой игру и восстанови резервные копии. Если устанавливал мод с нуля, удали его папку и только две добавленные строки из `override.cfg`.
 
@@ -125,9 +140,15 @@ F7 → Event pickup: Random (по умолчанию), Bandage, Beer или Gas 
 Hunters win by taking down the Juggernaut or surviving until time runs out. The Juggernaut wins by eliminating all hunters. With **The Twins**, the host sets the main boss’s HP, and the second boss always has **200 HP**. When one Twin dies, the other keeps fighting.
 
 - **Up to 32 players**, including the host. Choose a lower limit when creating the lobby.
-- **137 hunter classes.** All hunters choose from the same four cards each round. In Classic mode without manual picks, it takes 35 rounds to see every card.
+- **137 hunter classes.** Each hunter chooses from four personal cards. In Classic mode without manual picks, it takes 35 rounds to see every card.
 - **34 boss classes.** The Phoenix can survive a lethal hit once per round. The Collector earns a shield for each kill.
 - **1000, 1250, 1500 or 2000 HP.** Each boss has a private HP display, optional alerts at 50%, 25% and 10%, and adjustable camera shake.
+
+### Personal cards in 2.7.1
+
+Each hunter gets a personal draw of four random cards by default. Slot numbers refer to your own hand: two players picking slot one get their own classes and abilities. Individual classes may overlap across players. Next Hunter Card pins the first card for everyone for one deal; the other three remain personal. Joining combat late assigns a random class from your own hand.
+
+F7 → Карты / Cards → Personal cards: turn off to share one hand. Changes take effect on the next deal. Personal profile slots save this setting. Built-in presets enable personal cards.
 
 ### Bilingual cards in 2.6.5
 
@@ -149,7 +170,7 @@ Choose a draw mode in **F7 → Class rarity**. **Standard** is the default. The 
 
 Each card has a color and a rarity label in its description. Rarity does not change equipment, health or abilities. All four classes are distinct. Random draws exclude the previous round’s cards. The host can still pin any class in the first slot via **Next Hunter Card**, even if it just appeared.
 
-**Classic** restores the original shared deck and card colors without rarity labels. The setting is saved and takes effect on the next deal. Boss selection and event frequency are unchanged.
+**Classic** restores the equal-frequency deck and card colors without rarity labels. The setting is saved and takes effect on the next deal. Boss selection and event frequency are unchanged.
 
 ### Rare events in 2.6.3
 
@@ -194,6 +215,15 @@ The release archive `RED-Juggernaut.zip` has a `mods` folder at its root. If you
 
 ### Host menu · F7
 
+F7 opens six tabs. All 27 sliders and both the Personal cards and filler headlines toggles are saved automatically. “Далее” means that the change applies when the relevant phase next starts, without restarting the current fight.
+
+- Матч / Match: round length, wins, kit selection (30/60/90/120 s), all-ready delay (1/4/8 s or full timer), final screen (6/12/20/30 s), late join (off/60/120/180 s). Last Stand always closes late join. Boss rotation: unrestricted random, weighted by rounds waited (default), longest wait with random ties, or random without an immediate repeat. Host assignments take priority.
+- Босс / Boss: base HP, armour, helmet, speed, Spartan kick and zombie damage. Auto HP adds 0/25/50/75 HP per living hunter beyond four at combat start, capped at 3500. Example: 1000 base HP, +50 and 12 hunters give 1400 HP. Late joins and slider changes cannot change an active HP pool. The second Twin always gets 200 HP. Helmet return: off/45/60/90 s.
+- Припасы / Supplies: starting guns (0/2/4/6), medical piles (0/4/6/8, two items per pile), magazines (0–3 per gun). Comeback gives a stimulant and a bandage once at 1/4, 1/3 or 1/2 survivors if at least three hunters started, or can be switched off. Last Stand: manual or 30/60/90 s before timeout with 1/3/4/5 spare magazines. Rare event controls are here too.
+- Карты / Cards: next boss class and hunter card, rarity, HP feedback, camera shake and news. Filler intervals: 6/12/30/60 s.
+- Профили / Profiles: Стандарт (Default), Блиц (Blitz), Выживание (Survival), Вечеринка (Party). Select and press Применить (Apply) to replace current settings. Записать (Save) or Загрузить (Load) one of three personal slots. Press Save twice within 5 s to overwrite. Reset keeps saved slots. Scores, players and one-shot assignments are excluded.
+- Хост / Host: existing player and round actions, manual Last Stand, effects and solo testing.
+
 | Setting | Effect |
 | --- | --- |
 | Next Juggernaut Class | Sets the boss class for the next round. |
@@ -209,7 +239,7 @@ The HP display uses the game’s money notifications. The game adds a currency s
 
 ### Testing and removal
 
-Version 2.6.5 was tested offline with two loader configurations, including a check that each hand holds a separate tank. Tests covered the player limit and spawn allocation with test data, not a live match with 32 players.
+Version 2.7.1 was tested offline with two loader configurations, including a check that each hand holds a separate tank. Tests covered the player limit and spawn allocation with test data, not a live match with 32 players.
 
 To uninstall, close the game and restore your backups. For a fresh installation, remove `mods/Juggernaut` and only the two entries you added to `override.cfg`.
 

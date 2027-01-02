@@ -1,5 +1,5 @@
 RED Juggernaut
-Version 2.6.5 • Standard Procedures 1.0.10
+Version 2.7.1 • Standard Procedures 1.0.10
 Latest release: https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip
 
 Original mod: Juggernaut - Modded Gamemode by RED (REDprocedure on Nexus Mods).
@@ -10,16 +10,54 @@ Thanks to RED for the original mode, its mechanics and the source code.
 No Melee: the mod no longer gives hunters melee weapons, including the drill
 and saw. This does not affect fists or items found on the map.
 
-Version 2.6.5 supports 32 players, 137 hunter classes, 34 boss classes and a
+Version 2.7.1 supports 32 players, 137 hunter classes, 34 boss classes and a
 private HP bar. Use F7 → HP feedback to choose the display and F7 → Hit shake
 to set camera movement on impact. The defaults are Bar + alerts and Normal.
 The display accounts for The Collector’s shield, The Phoenix’s survival ability
 and The Mender’s healing. It shows remaining HP, not HP plus shield points.
 
-Updating from 2.0–2.6.4: close the game, back up the old mods\Juggernaut
+Updating from 2.0–2.7.0: close the game, back up the old mods\Juggernaut
 folder outside the game directory and replace it with the one from the ZIP.
 If both [autoload] entries are already present, leave override.cfg unchanged.
 For a first installation or a switch from another mod, see HOST INSTALLATION.
+
+PERSONAL CARDS • 2.7.1
+
+Each hunter gets a personal draw of four random cards by default. Slot numbers refer to your
+own hand: two players picking slot one get their own classes and abilities. Individual classes
+may overlap across players. Next Hunter Card pins the first card for everyone for one deal;
+the other three remain personal. Joining combat late assigns a random class from your own
+hand.
+
+F7 → Карты / Cards → Personal cards: turn off to share one hand. Changes take effect on the
+next deal. Personal profile slots save this setting. Built-in presets enable personal cards.
+
+HOST SETTINGS • F7 • 2.7.0
+
+F7 opens six tabs. All 27 sliders and the filler headlines toggle are saved automatically.
+“Далее” means that the change applies when the relevant phase next starts, without restarting
+the current fight.
+
+- Матч / Match: round length, wins, kit selection (30/60/90/120 s), all-ready delay (1/4/8 s
+  or full timer), final screen (6/12/20/30 s), late join (off/60/120/180 s). Last Stand always
+  closes late join. Boss rotation: unrestricted random, weighted by rounds waited (default),
+  longest wait with random ties, or random without an immediate repeat. Host assignments take
+  priority.
+- Босс / Boss: base HP, armour, helmet, speed, Spartan kick and zombie damage. Auto HP adds
+  0/25/50/75 HP per living hunter beyond four at combat start, capped at 3500. Example: 1000
+  base HP, +50 and 12 hunters give 1400 HP. Late joins and slider changes cannot change an
+  active HP pool. The second Twin always gets 200 HP. Helmet return: off/45/60/90 s.
+- Припасы / Supplies: starting guns (0/2/4/6), medical piles (0/4/6/8, two items per pile),
+  magazines (0–3 per gun). Comeback gives a stimulant and a bandage once at 1/4, 1/3 or 1/2
+  survivors if at least three hunters started, or can be switched off. Last Stand: manual or
+  30/60/90 s before timeout with 1/3/4/5 spare magazines. Rare event controls are here too.
+- Карты / Cards: next boss class and hunter card, rarity, HP feedback, camera shake and news.
+  Filler intervals: 6/12/30/60 s.
+- Профили / Profiles: Стандарт (Default), Блиц (Blitz), Выживание (Survival), Вечеринка
+  (Party). Select and press Применить (Apply) to replace current settings. Записать (Save) or
+  Загрузить (Load) one of three personal slots. Press Save twice within 5 s to overwrite.
+  Reset keeps saved slots. Scores, players and one-shot assignments are excluded.
+- Хост / Host: existing player and round actions, manual Last Stand, effects and solo testing.
 
 BILINGUAL CARDS • 2.6.5
 
@@ -48,7 +86,7 @@ health or abilities. All four classes are distinct. Random draws exclude the pre
 cards. The host can still pin any class in the first slot via Next Hunter Card, even if it just
 appeared.
 
-Classic restores the original shared deck and card colors without rarity labels. The setting is
+Classic restores the equal-frequency deck and card colors without rarity labels. The setting is
 saved and takes effect on the next deal. Boss selection and event frequency are unchanged.
 
 RARE EVENTS • 2.6.3
@@ -137,7 +175,7 @@ only the actual HP lost after the survival ability triggers counts.
 Version 2.6 added 16 hunters without renumbering the first 120. The directory
 at the end lists all 137 loadouts. Numbers match the F7 menu.
 
-All hunters choose from the same four cards. In Classic mode, the deck deals
+Each hunter chooses from four personal cards. In Classic mode, the deck deals
 all 137 classes without repeats over 35 rounds. On round 35, three cards come
 from the next shuffled deck. All classes are equally likely in Classic.
 Restarting the mode creates a fresh deck.
@@ -198,7 +236,7 @@ Only the host installs the mod. Guests can use the unmodified game.
 
 HOW HOST HP WORKS
 
-The main Twin gets the HP selected in F7 → Boss HP. The second Twin, chosen
+The main Twin gets the base F7 → Boss HP plus the Auto HP bonus. The second Twin, chosen
 from the hunters, starts with 200 HP and cannot heal above that cap. The 50%,
 25% and 10% warnings correspond to 100, 50 and 20 HP. If there is no second
 Twin, the main boss keeps the normal HP pool.

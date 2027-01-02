@@ -1,5 +1,5 @@
 extends Node
-# RED Juggernaut Host HP 2.6.5 32P: only the lobby host installs this edition.
+# RED Juggernaut Host HP 2.7.1 32P: only the lobby host installs this edition.
 const HUNTER = 1  # Zelenomash side
 const JUGG = 2    # SMOG side
 var round_seconds := 360   # set by the tweak sliders
@@ -377,11 +377,7 @@ const LAST_STAND_GUNS = ["pps", "kedr"]
 const LOOT_GUNS = ["kedr", "kiparis", "pps", "suchka", "akms", "aks", "devyatka", "bubenka", "toz", "izh", "revolver", "tt", "aps", "sw", "pb"]  # anything but the Groza (launcher) and explosives
 const HUNTER_LOOT_GUNS = ["kedr", "kiparis", "pps", "bubenka", "toz", "izh", "revolver", "tt", "aps", "sw", "pb"]
 const LOOT_HEALS = ["bandage", "bandage", "bandage", "medkit", "stimulants"]
-const LOOT_COUNT = 2          # weapons on the ground
-const LOOT_HEAL_PILES = 4     # piles of two healing items
 var head_armor := 300.0   # his helmet: soaks about eight rounds of headshots before it is gone
-const HELMET_BACK = 45.0   # seconds until a destroyed helmet comes back
-const LOOT_MAGS = 1
 
 
 # ======================================================================
@@ -436,6 +432,18 @@ var last_jugg := 0
 var jugg_kit := -1
 var offered: Array = [0, 1, 2, 3]
 var last_kit := -1          # the class the Juggernaut had last round: not offered again
+# The native menu reports only a slot (0..3). Resolve it against this player's hand.
+var personal_cards := true
+var personal_check: CheckButton
+var personal_round := false
+var deal_serial := 0
+var deal_pin := -1
+var personal_decks := {}
+var hands := {}
+var hand_keys := {}
+var personal_issued := {}
+var card_cache := {}
+var active_cards := {}
 var hunter_offer: Array = []
 var last_offered: Array = []         # the four Juggernaut cards of the previous round: none of them come back next round
 var hunter_deck: Array = []
@@ -554,6 +562,10 @@ func _kit_guard() -> void:
 	if gm.current_phase != PH.SETUP:
 		return
 	for id in gm.get_all_player_ids():
+		if personal_round and id > 0 and not hands.has(id) and not _is_jugg(id) and gm.get_player_stat(id, "team") == HUNTER:
+			gm.set_player_stat(id, "kit_index", -1)
+			_send_hunter_cards(id)
+			Network.send(id, gm, "RPC_toggle_kit_buying", [true])
 		if gm.get_player_stat(id, "kit_index") == -1:
 			gm.distributed_kit_player_ids.erase(id)
 
@@ -571,8 +583,6 @@ func _ready() -> void:
 	Signalbuffer.human_killed.connect(_on_human_killed)
 	_check_kits()
 	_load_tweaks()  # also sets the round length and the wins needed
-	gm.setup_length = 60  # only a safety net: the round starts as soon as everybody has picked a class
-	gm.win_length = 12
 	gm.use_random_spawns = gm.level != null and gm.level.random_spawnpoints.get_child_count() > 0
 	gm.kill_rewards = false
 	gm.multipliers_enabled = false
@@ -609,7 +619,7 @@ func _watch_setup(delta: float) -> void:
 		setup_all_ready = 0.0
 		return
 	setup_all_ready += delta
-	if setup_all_ready >= 4.0:
+	if ready_wait > 0.0 and setup_all_ready >= ready_wait:
 		setup_ended = true
 		Network.send(0, gm, "RPC_premature_end_phase", [])
 
@@ -757,6 +767,29 @@ func _weighted_pick(pool: Array) -> int:
 	return chosen
 
 
+func _rotation_pick(players: Array) -> int:
+	if players.has(forced_jugg):
+		return forced_jugg
+	var mode := int(_tweak_value("rotation"))
+	var pool := players.duplicate()
+	if mode != 0 and pool.size() > 1:
+		pool.erase(last_jugg)
+	if mode == 1:
+		return _weighted_pick(pool)
+	if mode == 2:
+		var longest := -1
+		var waiting := []
+		for id in pool:
+			var age := int(drought.get(id, 0))
+			if age > longest:
+				longest = age
+				waiting.clear()
+			if age == longest:
+				waiting.append(id)
+		return waiting.pick_random()
+	return pool.pick_random()
+
+
 func _pick_teams() -> void:
 	twin_id = -1
 	teams_locked = true  # the phase change lands a frame later; _watch_teams must not undo the pick
@@ -777,12 +810,7 @@ func _pick_teams() -> void:
 		gm.update_team_member_lists()
 		Globals.send_system_message(0, "SOLO TEST: you are a survivor. The Juggernaut is a dummy.")
 		return
-	var pool := players.duplicate()
-	if pool.size() > 1:
-		pool.erase(last_jugg)  # random, but never twice in a row
-	jugg_id = _weighted_pick(pool)
-	if players.has(forced_jugg):
-		jugg_id = forced_jugg
+	jugg_id = _rotation_pick(players)
 	forced_jugg = 0
 	last_jugg = jugg_id
 	for id in players:  # keep count of who has been waiting
@@ -796,7 +824,7 @@ func _pick_teams() -> void:
 
 
 # Class cards (the game's own kit screen). There is no shop, so everybody starts with no cash.
-# All hunters share four cards. Classic uses one deck; other modes draw by rarity.
+# Each hunter has a private hand by default. Classic and weighted draws both support shared mode.
 # An optional host pick occupies one slot, never a forced kit for every player.
 # Stable English names also identify special abilities. Translate only the displayed description.
 const CLASS_RU := {
@@ -1013,9 +1041,9 @@ func _tier_roll(mode: int, ticket: int) -> int:
 	return 0
 
 
-func _tier_card(tier: int, blocked: Array) -> int:
+func _tier_card(tier: int, blocked: Array, bags: Array = []) -> int:
 	# Each tier has at least eight cards. The previous hand + three slots block at most seven.
-	var bag: Array = tier_bags[tier]
+	var bag: Array = tier_bags[tier] if bags.is_empty() else bags[tier]
 	var eligible: Array = []
 	for id in bag:
 		if not blocked.has(id):
@@ -1039,37 +1067,185 @@ func _draw_hunter_cards() -> Array:
 		for bag in tier_bags:
 			bag.clear()
 		last_deal_mode = mode
-	var draw := []
-	var fresh := hunter_deck.is_empty()
-	if forced_hunter >= 0 and forced_hunter < HUNTER_KITS.size():
-		draw.append(forced_hunter)
-		hunter_deck.erase(forced_hunter)
-		if mode != 0:
-			tier_bags[HUNTER_RARITY[forced_hunter]].erase(forced_hunter)
+	return _draw_hand(hunter_deck, tier_bags, hunter_offer, mode, _take_pin())
+
+
+func _take_pin() -> int:
+	var pin := forced_hunter
 	forced_hunter = -1
 	if is_instance_valid(admin_hunter):
 		admin_hunter.select(0)
+	return pin
+
+
+func _draw_hand(deck: Array, bags: Array, previous: Array, mode: int, pin: int) -> Array:
+	var draw := []
+	var fresh := deck.is_empty()
+	if pin >= 0 and pin < HUNTER_KITS.size():
+		draw.append(pin)
+		deck.erase(pin)
+		if mode != 0:
+			bags[HUNTER_RARITY[pin]].erase(pin)
 	if mode != 0:
 		while draw.size() < 4:
 			var tier := _tier_roll(mode, tier_rng.randi_range(0, 99))
-			draw.append(_tier_card(tier, hunter_offer + draw))
+			draw.append(_tier_card(tier, previous + draw, bags))
 		return draw
 	while draw.size() < 4:
-		if hunter_deck.is_empty():
-			hunter_deck = range(HUNTER_KITS.size())
-			hunter_deck.shuffle()
+		if deck.is_empty():
+			deck.append_array(range(HUNTER_KITS.size()))
+			deck.shuffle()
 			if fresh and not draw.is_empty():
-				hunter_deck.erase(draw[0])
-			# Avoid repeats across the seam, even if a pin split a cycle.
-			var later := []
-			for id in hunter_offer + draw:
-				if hunter_deck.has(id):
-					hunter_deck.erase(id)
-					later.append(id)
-			later.shuffle()
-			hunter_deck = later + hunter_deck
-		draw.append(hunter_deck.pop_back())
+				deck.erase(draw[0])
+			# Cards just seen go to the far end of the new deck, not into this hand.
+			for id in previous + draw:
+				if deck.has(id):
+					deck.erase(id)
+					deck.push_front(id)
+		draw.append(deck.pop_back())
 	return draw
+
+
+func _start_deal(ids: Array) -> void:
+	deal_serial += 1
+	hands.clear()
+	hand_keys.clear()
+	personal_issued.clear()
+	active_cards.clear()
+	if personal_cards != personal_round:
+		hunter_deck.clear()
+		tier_bags = [[], [], [], [], []]
+		hunter_offer = []
+		personal_decks.clear()
+	personal_round = personal_cards
+	if not personal_round:
+		hunter_offer = _draw_hunter_cards()
+		return
+	last_deal_mode = int(_tweak_value("rarity"))
+	deal_pin = _take_pin()
+	for id in personal_decks.keys():
+		if not ids.has(id):
+			personal_decks.erase(id)
+	for id in ids:
+		if id > 0 and gm.get_player_stat(id, "team") == HUNTER:
+			_personal_hand(id)
+
+
+func _hand_key(cards: Array) -> String:
+	var sorted := cards.duplicate()
+	sorted.sort()
+	return str(sorted)
+
+
+func _personal_hand(id: int) -> Array:
+	if hands.has(id):
+		return hands[id]
+	var state: Dictionary = personal_decks.get(id, {})
+	if state.is_empty() or state.mode != last_deal_mode:
+		state = {"mode": last_deal_mode, "deck": [], "bags": [[], [], [], [], []], "previous": state.get("previous", [])}
+		personal_decks[id] = state
+	var cards := _draw_hand(state.deck, state.bags, state.previous, last_deal_mode, deal_pin)
+	# Don't mistake a different ordering of the same four cards for a different offer.
+	if hand_keys.has(_hand_key(cards)):
+		var old: int = cards[3]
+		var candidates: Array = state.deck if last_deal_mode == 0 else range(HUNTER_KITS.size())
+		var safe := []
+		for other in candidates:
+			if cards.has(other) or state.previous.has(other):
+				continue
+			if not hand_keys.has(_hand_key([cards[0], cards[1], cards[2], other])):
+				safe.append(other)
+		if not safe.is_empty():
+			var same := []
+			for other in safe:
+				if HUNTER_RARITY[other] == HUNTER_RARITY[old]:
+					same.append(other)
+			var replacement: int = same.pick_random() if not same.is_empty() else safe.pick_random()
+			if last_deal_mode == 0:
+				state.deck.erase(replacement)
+				state.deck.push_front(old)
+			else:
+				state.bags[HUNTER_RARITY[old]].append(old)
+				state.bags[HUNTER_RARITY[replacement]].erase(replacement)
+			cards[3] = replacement
+	state.previous = cards.duplicate()
+	hands[id] = cards
+	hand_keys[_hand_key(cards)] = true
+	for idx in cards:
+		active_cards[idx] = true
+	return cards
+
+
+func _hunter_index(id: int) -> int:
+	if id <= 0 or _is_jugg(id):
+		return -1
+	if personal_round and personal_issued.has(id):
+		return int(personal_issued[id])
+	var hand: Array = hands.get(id, []) if personal_round else hunter_offer
+	if hand.is_empty():
+		return -1
+	var slot := int(gm.get_player_stat(id, "kit_index"))
+	return int(hand[slot]) if slot >= 0 and slot < hand.size() else -1
+
+
+func _hunter_loadout(index: int) -> Dictionary:
+	# Discover valid magazines once per class, not once per player on every deal.
+	if not card_cache.has(index):
+		card_cache[index] = _loadout(HUNTER_KITS[index], false)
+	return card_cache[index].duplicate(true)
+
+
+func _send_hunter_cards(id: int) -> void:
+	var hand: Array = _personal_hand(id) if personal_round else hunter_offer
+	for slot in 4:
+		var index: int = hand[slot]
+		var kit: Array = HUNTER_KITS[index]
+		var description := _class_description(kit)
+		var tint := Color.KHAKI
+		if last_deal_mode > 0:
+			var tier := int(HUNTER_RARITY[index])
+			description = "[%s] %s" % [TIER_NAMES[tier], description]
+			tint = TIER_COLORS[tier]
+		Network.send(id, gm, "RPC_set_kit_listing", [slot, _hunter_loadout(index), kit[0], description, tint])
+
+
+func _issue_hunter(h: Human) -> bool:
+	if not Network.is_host or not is_instance_valid(h) or not h.alive or h.team != HUNTER or h.id <= 0 or _is_jugg(h.id):
+		return false
+	if not personal_round or personal_issued.has(h.id) or gm.get_player_stat(h.id, "team") != HUNTER:
+		return false
+	var index := _hunter_index(h.id)
+	if index < 0:
+		return false
+	var slot := int(gm.get_player_stat(h.id, "kit_index"))
+	var saved = gm.loadouts[slot]
+	# Native distribution reads the slot synchronously. Never yield with a private kit installed.
+	personal_issued[h.id] = index
+	gm.distributed_kit_player_ids.erase(h.id)
+	gm.loadouts[slot] = [_hunter_loadout(index), saved[1]]
+	gm.distribute_kit(h)
+	gm.loadouts[slot] = saved
+	if not gm.distributed_kit_player_ids.has(h.id):
+		personal_issued.erase(h.id)
+		return false
+	return true
+
+
+func _issue_round() -> void:
+	if not personal_round:
+		gm.distribute_kits()
+		return
+	for id in gm.get_all_player_ids():
+		if id <= 0 or id == twin_id:
+			continue
+		var h = Globals.get_human_by_id(id)
+		if id == jugg_id:
+			if is_instance_valid(h) and h.alive and h.team == JUGG:
+				gm.distribute_kit(h)
+		elif gm.get_player_stat(id, "team") == HUNTER:
+			_personal_hand(id)
+			if not _issue_hunter(h):
+				_give_kit_later(id)
 
 
 func _setup_round_ui() -> void:
@@ -1088,33 +1264,26 @@ func _setup_round_ui() -> void:
 	if forced_kit >= 0:
 		offered.erase(forced_kit)
 		offered = [forced_kit] + offered.slice(0, 3)
-	hunter_offer = _draw_hunter_cards()
+	var ids: Array = gm.get_all_player_ids()
+	_start_deal(ids)
 	last_offered = offered.duplicate()
 	last_offered.sort()
 	gm.distributed_kit_player_ids.clear()
 	for i in 4:
-		var hk: Array = HUNTER_KITS[hunter_offer[i]]
-		var description := _class_description(hk)
-		var tint := Color.KHAKI
-		if last_deal_mode > 0:
-			var tier := int(HUNTER_RARITY[hunter_offer[i]])
-			description = "[%s] %s" % [TIER_NAMES[tier], description]
-			tint = TIER_COLORS[tier]
 		var jk: Array = JUGG_KITS[offered[i]]
-		var boss_description := _class_description(jk)
-		var hl: Dictionary = _loadout(hk, false)
-		var jl: Dictionary = _loadout(jk, true)
-		gm.loadouts[i] = [hl, jl]  # [Zelenomash, SMOG]
-		for id in gm.get_all_player_ids():
-			var team = gm.get_player_stat(id, "team")
-			if team == JUGG:
-				Network.send(id, gm, "RPC_set_kit_listing", [i, jl, jk[0], boss_description, Color.ORANGE_RED])
-			elif team == HUNTER:
-				Network.send(id, gm, "RPC_set_kit_listing", [i, hl, hk[0], description, tint])
-	for id in gm.get_all_player_ids():
+		var jl := _loadout(jk, true)
+		# No shared hunter loadout in Personal. The native boss half always stays intact.
+		var hl: Dictionary = {0: ["", ""], 1: [], 2: [], 3: []} if personal_round else _hunter_loadout(hunter_offer[i])
+		gm.loadouts[i] = [hl, jl]
+		for id in ids:
+			if gm.get_player_stat(id, "team") == JUGG:
+				Network.send(id, gm, "RPC_set_kit_listing", [i, jl, jk[0], _class_description(jk), Color.ORANGE_RED])
+	for id in ids:
 		var team = gm.get_player_stat(id, "team")
 		if team != HUNTER and team != JUGG:
 			continue
+		if team == HUNTER and id > 0:
+			_send_hunter_cards(id)
 		gm.set_player_stat(id, "kit_index", -1)
 		Network.send(id, gm, "RPC_toggle_kit_buying", [true])
 		var is_jugg: bool = id == jugg_id
@@ -1335,7 +1504,7 @@ func _on_phase_ended(_prev_phase) -> void:
 					jugg_kit = offered[idx]
 					last_kit = jugg_kit
 			_make_twin()
-			gm.distribute_kits()
+			_issue_round()
 			gm.toggle_all_buy_menus(false)
 			Network.send(0, gm, "RPC_start_phase", [PH.INGAME, round_seconds])
 		PH.INGAME:
@@ -1361,6 +1530,7 @@ func _on_phase_ended(_prev_phase) -> void:
 
 
 func _start_round() -> void:
+	active_duration = round_seconds
 	round_ids = gm.get_all_player_ids()
 	started_hunters = 0
 	for human in Globals.get_all_humans():
@@ -1427,9 +1597,9 @@ func _log_balance(winner: int, kit_name: String, secs: int) -> void:
 	for human in Globals.get_all_humans():
 		if human.id == 0 or human.team != HUNTER:
 			continue
-		var idx: int = int(gm.get_player_stat(human.id, "kit_index"))
-		if idx >= 0 and idx < hunter_offer.size():
-			picks.append(HUNTER_KITS[hunter_offer[idx]][0])
+		var selected := _kit_name(human)
+		if not selected.is_empty():
+			picks.append(selected)
 	var line := "%s,%s,%d,%d,%s" % [kit_name, "JUGGERNAUT" if winner == JUGG else "SURVIVORS", secs, jugg_kills, "|".join(picks)]
 	print("[JuggernautMod] BALANCE class,winner,seconds,kills,survivor_classes: " + line)
 	var f := FileAccess.open("user://juggernaut_balance.csv", FileAccess.READ_WRITE if FileAccess.file_exists("user://juggernaut_balance.csv") else FileAccess.WRITE)
@@ -1686,7 +1856,7 @@ func _helmet(delta: float, jugg) -> void:
 	if helmet_gone <= 0.0:
 		_news_text("THE JUGGERNAUT'S HELMET HAS BEEN SHOT OFF.")
 	helmet_gone += delta
-	if helmet_gone >= HELMET_BACK:
+	if _helmet_due(helmet_gone):
 		head.armor = _helmet_value()
 		helmet_gone = 0.0
 		Globals.send_system_message(jugg_id, "Your helmet is back.")
@@ -2009,7 +2179,7 @@ func _physics_process(delta: float) -> void:
 		_comeback()
 	round_clock += delta
 	var left := _time_left() if not last_stand else 0.0
-	if not last_stand and left <= 60.0:
+	if _last_due(left):
 		_start_last_stand()
 	if rare_due >= 0.0:
 		_rare_tick(left)
@@ -2134,7 +2304,7 @@ func _news(delta: float) -> void:
 		return
 	var cm = gm.context_menu
 	var now := Time.get_ticks_msec() / 1000.0
-	if cm.announcing or not cm.announcement_queue.is_empty() or now - last_news < 12.0:
+	if cm.announcing or not cm.announcement_queue.is_empty() or now - last_news < news_interval:
 		return
 	last_news = now
 	var headline := _rare_headline()
@@ -2153,6 +2323,20 @@ func _news(delta: float) -> void:
 
 const SAVE_PATH = "user://juggernaut_mod.cfg"
 const TWEAKS := [
+	{"key": "setup_time", "title": "Kit selection", "tip": "Время выбора класса. Если все готовы, бой может начаться раньше.", "values": [30, 60, 90, 120], "shows": ["30 с", "60 с", "90 с", "120 с"], "later": true},
+	{"key": "ready_wait", "title": "Ready delay", "tip": "После выбора последней карты. Полный таймер отключает досрочный старт.", "values": [1, 4, 8, 0], "shows": ["1 с", "4 с", "8 с", "Полный таймер"], "later": false},
+	{"key": "win_time", "title": "Match results", "tip": "Сколько показывать финальные результаты матча.", "values": [6, 12, 20, 30], "shows": ["6 с", "12 с", "20 с", "30 с"], "later": true},
+	{"key": "live_join", "title": "Late join", "tip": "До какого момента новый игрок может вступить в бой. В Last Stand вход закрыт.", "values": [0, 60, 120, 180], "shows": ["Выкл.", "60 с", "120 с", "180 с"], "later": false},
+	{"key": "rotation", "title": "Boss rotation", "tip": "По умолчанию шанс растёт с ожиданием. Очередь даёт роль тому, кто дольше ждал. Назначение хоста важнее.", "values": [0, 1, 2, 3], "shows": ["Случайно", "С учётом ожидания", "Очередь", "Без повтора"], "later": true},
+	{"key": "hp_auto", "title": "Auto HP", "tip": "Бонус к Boss HP за каждого живого охотника сверх четырёх на старте. Предел 3500. Второй Twins всегда 200 HP.", "values": [0, 25, 50, 75], "shows": ["Выкл.", "+25 HP", "+50 HP", "+75 HP"], "later": true},
+	{"key": "helmet_back", "title": "Helmet return", "tip": "Через сколько вернётся сбитый шлем. Для обоих боссов.", "values": [0, 45, 60, 90], "shows": ["Выкл.", "45 с", "60 с", "90 с"], "later": false},
+	{"key": "last_at", "title": "Last Stand", "tip": "Остаток времени для автоматической раздачи оружия. Вручную — на вкладке «Хост».", "values": [0, 30, 60, 90], "shows": ["Вручную", "30 с", "60 с", "90 с"], "later": false},
+	{"key": "last_mags", "title": "Final magazines", "tip": "Количество запасных магазинов на выжившего в Last Stand.", "values": [1, 3, 4, 5], "shows": ["1", "3", "4", "5"], "later": false},
+	{"key": "comeback", "title": "Comeback", "tip": "Когда осталось не больше указанной доли охотников, каждый получает бинт и стимулятор один раз. На старте — от трёх охотников.", "values": [0, 4, 3, 2], "shows": ["Выкл.", "1/4 отряда", "1/3 отряда", "1/2 отряда"], "later": false},
+	{"key": "loot_guns", "title": "Starting guns", "tip": "Количество единиц оружия на карте при старте, без изменения личных комплектов.", "values": [0, 2, 4, 6], "shows": ["Выкл.", "2", "4", "6"], "later": true},
+	{"key": "loot_heals", "title": "Medical piles", "tip": "Стартовые точки с двумя лечебными предметами в каждой.", "values": [0, 4, 6, 8], "shows": ["Выкл.", "4", "6", "8"], "later": true},
+	{"key": "loot_mags", "title": "Magazines per gun", "tip": "По сколько магазинов оставлять рядом с каждым стартовым оружием на карте.", "values": [0, 1, 2, 3], "shows": ["0", "1", "2", "3"], "later": true},
+	{"key": "news_gap", "title": "News interval", "tip": "Минимальный интервал фоновых заголовков. Важные сообщения матча не отключаются.", "values": [6, 12, 30, 60], "shows": ["6 с", "12 с", "30 с", "60 с"], "later": false},
 	{"key": "boss_hp", "title": "Boss HP", "tip": "Primary boss HP next round. The second Twin always has 200 HP.",
 		"values": [1000, 1250, 1500, 2000], "shows": ["1000 HP", "1250 HP", "1500 HP", "2000 HP"], "later": true},
 	{"key": "impact", "title": "Hit shake", "tip": "Extra camera movement for the hit boss only. No physical push. Does not change vanilla explosions.",
@@ -2180,6 +2364,13 @@ const TWEAKS := [
 	{"key": "wins", "title": "Rounds to win the match", "tip": "How many round wins a team needs to win the match.",
 		"values": [5, 10, 15, 20], "shows": ["5", "10", "15", "20"], "later": false},
 ]
+var join_window := 120.0
+var ready_wait := 4.0
+var last_trigger := 60.0
+var comeback_ratio := 3
+var helmet_delay := 45.0
+var news_interval := 12.0
+var active_duration := 360.0
 var tweak_levels := {}      # key -> 1..4
 var tweak_labels := {}      # key -> [slider, label]
 
@@ -2192,22 +2383,167 @@ func _tweak(key: String) -> Dictionary:
 
 
 func _default_level(key: String) -> int:
-	return 3 if key in ["impact", "rare_events"] else (1 if key == "boss_hp" else 2)
+	return 3 if key in ["impact", "rare_events", "live_join", "last_at", "comeback"] else (1 if key in ["boss_hp", "hp_auto"] else 2)
+
+
+const HOST_PRESETS := {
+	"Стандарт": {},
+	"Блиц": {"setup_time": 1, "ready_wait": 1, "round": 1, "wins": 1, "live_join": 2, "last_at": 2, "win_time": 1},
+	"Выживание": {"hp_auto": 3, "loot_guns": 1, "loot_heals": 1, "comeback": 1, "last_at": 1, "rare_events": 1, "live_join": 1},
+	"Вечеринка": {"rotation": 3, "rarity": 4, "loot_guns": 3, "loot_heals": 3, "last_at": 4, "comeback": 4, "hp_auto": 2}
+}
+var admin_pages := []
+var admin_tabs := []
+var admin_status: Label
+var admin_summary: Label
+var slot_loaders := []
+var slot_savers := []
+var preset_picker: OptionButton
+var preset_apply: Button
+var preset_hint: Label
+var pending_slot := 0
+var overwrite_until := 0
+
+
+func _config() -> ConfigFile:
+	var cfg := ConfigFile.new()
+	var err := cfg.load(SAVE_PATH)
+	if err != OK and err != ERR_FILE_NOT_FOUND:
+		push_warning("[Juggernaut] Settings read failed: " + error_string(err))
+		return null
+	return cfg
 
 
 func _load_tweaks() -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(SAVE_PATH)  # a missing file just leaves the defaults
+	var cfg := _config()
+	if cfg == null:
+		cfg = ConfigFile.new()
 	for t in TWEAKS:
-		tweak_levels[t["key"]] = clampi(int(cfg.get_value("tweaks", t["key"], _default_level(t["key"]))), 1, 4)
+		var k: String = t.key
+		var level = cfg.get_value("tweaks", k, _default_level(k))
+		tweak_levels[k] = clampi(int(level), 1, 4) if level is int or level is float else _default_level(k)
+	banner_on = cfg.get_value("display", "headlines", true) == true
+	personal_cards = cfg.get_value("cards", "personal", true) == true
 	_apply_tweaks()
+	_sync_controls()
 
 
-func _save_tweaks() -> void:
-	var cfg := ConfigFile.new()
+func _write_config(cfg: ConfigFile) -> bool:
+	var err := cfg.save(SAVE_PATH)
+	if err != OK:
+		push_warning("[Juggernaut] Settings save failed: " + error_string(err))
+	return err == OK
+
+
+func _save_tweaks() -> bool:
+	var cfg := _config()
+	if cfg == null:
+		return false
 	for t in TWEAKS:
-		cfg.set_value("tweaks", t["key"], tweak_levels[t["key"]])
-	cfg.save(SAVE_PATH)
+		cfg.set_value("tweaks", t.key, tweak_levels.get(t.key, _default_level(t.key)))
+	cfg.set_value("display", "headlines", banner_on)
+	cfg.set_value("cards", "personal", personal_cards)
+	return _write_config(cfg)
+
+
+func _feedback(message: String, failed := false) -> void:
+	if is_instance_valid(admin_status):
+		admin_status.text = message
+		admin_status.add_theme_color_override("font_color", Color("ff876b") if failed else Color("d9c8b6"))
+
+
+func _sync_controls() -> void:
+	for k in tweak_labels:
+		var pair: Array = tweak_labels[k]
+		if is_instance_valid(pair[0]) and is_instance_valid(pair[1]):
+			pair[0].set_value_no_signal(tweak_levels.get(k, _default_level(k)))
+			pair[1].text = _tweak_text(k)
+	if is_instance_valid(personal_check):
+		personal_check.set_pressed_no_signal(personal_cards)
+	if is_instance_valid(admin_banner_check):
+		admin_banner_check.set_pressed_no_signal(banner_on)
+	if is_instance_valid(admin_summary):
+		admin_summary.text = "Босс: %d HP   ·   8 охотников: %d   ·   31: %d   ·   Twins II: 200" % [_primary_hp(0), _primary_hp(8), _primary_hp(31)]
+
+
+func _commit_controls(message: String) -> void:
+	pending_slot = 0
+	_apply_tweaks()
+	_sync_controls()
+	if _save_tweaks():
+		_feedback(message)
+	else:
+		_feedback("Настройки применены, но не записаны на диск.", true)
+
+
+func _apply_preset(title: String) -> void:
+	if not HOST_PRESETS.has(title):
+		return
+	var changes: Dictionary = HOST_PRESETS[title]
+	for t in TWEAKS:
+		tweak_levels[t.key] = changes.get(t.key, _default_level(t.key))
+	banner_on = true
+	personal_cards = true
+	_commit_controls("Профиль «%s» применён. Личные слоты сохранены." % title)
+
+
+func _store_profile(slot: int) -> bool:
+	if slot < 1 or slot > 3:
+		return false
+	var cfg := _config()
+	if cfg == null:
+		_feedback("Не удалось открыть файл настроек.", true)
+		return false
+	var section := "profile_%d" % slot
+	for t in TWEAKS:
+		cfg.set_value(section, t.key, tweak_levels.get(t.key, _default_level(t.key)))
+	cfg.set_value(section, "headlines", banner_on)
+	cfg.set_value(section, "personal", personal_cards)
+	if not _write_config(cfg):
+		_feedback("Не удалось записать профиль.", true)
+		return false
+	if slot_loaders.size() >= slot:
+		slot_loaders[slot - 1].disabled = false
+	_feedback("Настройки записаны в слот %d." % slot)
+	return true
+
+
+func _ask_store(slot: int) -> void:
+	var now := Time.get_ticks_msec()
+	if not slot_loaders[slot - 1].disabled and (pending_slot != slot or now > overwrite_until):
+		pending_slot = slot
+		overwrite_until = now + 5000
+		_feedback("Заменить слот %d? Нажми «Записать» ещё раз в течение 5 с." % slot)
+		return
+	pending_slot = 0
+	_store_profile(slot)
+
+
+func _load_profile(slot: int) -> bool:
+	if slot < 1 or slot > 3:
+		return false
+	var cfg := _config()
+	var section := "profile_%d" % slot
+	if cfg == null or not cfg.has_section(section):
+		_feedback("Слот %d недоступен." % slot, true)
+		return false
+	var values := {}
+	for t in TWEAKS:
+		var level = cfg.get_value(section, t.key, _default_level(t.key))
+		if not (level is int) or level < 1 or level > 4:
+			_feedback("В слоте %d неверные значения. Настройки не изменены." % slot, true)
+			return false
+		values[t.key] = level
+	var headlines = cfg.get_value(section, "headlines", true)
+	var personal = cfg.get_value(section, "personal", true)
+	if not (headlines is bool) or not (personal is bool):
+		_feedback("Ошибка профиля. Настройки не изменены.", true)
+		return false
+	tweak_levels = values
+	banner_on = headlines
+	personal_cards = personal
+	_commit_controls("Загружен слот %d." % slot)
+	return true
 
 
 func _tweak_value(key: String):
@@ -2225,44 +2561,45 @@ func _apply_tweaks() -> void:
 	ZOMBIE_DAMAGE = float(_tweak_value("zombie"))
 	round_seconds = int(_tweak_value("round"))
 	wins_needed = int(_tweak_value("wins"))
+	join_window = float(_tweak_value("live_join"))
+	ready_wait = float(_tweak_value("ready_wait"))
+	last_trigger = float(_tweak_value("last_at"))
+	comeback_ratio = int(_tweak_value("comeback"))
+	helmet_delay = float(_tweak_value("helmet_back"))
+	news_interval = float(_tweak_value("news_gap"))
+	if int(_tweak_value("rare_events")) == 0:
+		_rare_cancel()
+	if not banner_on:
+		rare_news = ""
 	if is_instance_valid(gm):
+		gm.setup_length = int(_tweak_value("setup_time"))
+		gm.win_length = int(_tweak_value("win_time"))
 		gm.round_length = round_seconds
 		gm.target_profits = wins_needed * 1000
 
 
 func _tweak_text(key: String) -> String:
 	var t := _tweak(key)
-	var level: int = int(tweak_levels.get(key, _default_level(key)))
-	var text: String = "%s: %s   [%d/4]" % [t["title"], t["shows"][level - 1], level]
-	if t["later"]:
-		text += "  (next round)"
-	return text
+	var level := int(tweak_levels.get(key, _default_level(key)))
+	return "%s  /  %s:  %s%s" % [SETTING_NAMES[key], t.title, t.shows[level - 1], "  ·  далее" if t.later else ""]
 
 
 func _tweak_changed(value: float, key: String) -> void:
-	tweak_levels[key] = int(value)
-	if key == "rare_events" and int(value) == 1:
-		_rare_cancel()
-	_apply_tweaks()
-	_save_tweaks()
-	tweak_labels[key][1].text = _tweak_text(key)
+	tweak_levels[key] = clampi(int(value), 1, 4)
+	var delayed: bool = _tweak(key).later and not (key == "rare_events" and value == 1.0)
+	_commit_controls("Сохранено для следующего этапа." if delayed else "Настройка сохранена и применена.")
 
 
 func _reset_tweaks() -> void:
-	for t in TWEAKS:
-		var key: String = t["key"]
-		tweak_levels[key] = _default_level(key)
-		tweak_labels[key][0].set_value_no_signal(tweak_levels[key])
-		tweak_labels[key][1].text = _tweak_text(key)
-	_apply_tweaks()
-	_save_tweaks()
-	_admin_note("All tweaks are back to normal.")
+	_apply_preset("Стандарт")
 
 
 func _admin_tweak(parent: Control, t: Dictionary) -> void:
 	var label := Label.new()
 	label.add_theme_font_size_override("font_size", 13)
 	label.tooltip_text = t["tip"]
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(label)
 	var slider := HSlider.new()
 	slider.min_value = 1
@@ -2271,7 +2608,8 @@ func _admin_tweak(parent: Control, t: Dictionary) -> void:
 	slider.tick_count = 4
 	slider.ticks_on_borders = true
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.custom_minimum_size = Vector2(0, 22)
+	slider.custom_minimum_size = Vector2(0, 19)
+	slider.scrollable = false
 	slider.tooltip_text = t["tip"]
 	slider.set_value_no_signal(int(tweak_levels.get(t["key"], _default_level(t["key"]))))
 	slider.value_changed.connect(_tweak_changed.bind(t["key"]))
@@ -2328,11 +2666,32 @@ func _reset_hp() -> void:
 	intel_clock = 0.0
 
 
+func _primary_hp(hunters: int) -> int:
+	var extra := maxi(hunters - 4, 0) * int(_tweak_value("hp_auto"))
+	return clampi(int(_tweak_value("boss_hp")) + extra, 1000, 3500)
+
+
+func _join_open(elapsed: float) -> bool:
+	return not last_stand and elapsed < join_window
+
+
+func _last_due(left: float) -> bool:
+	return not last_stand and last_trigger > 0.0 and left <= last_trigger
+
+
+func _comeback_due(alive_count: int) -> bool:
+	return not comeback_done and started_hunters >= 3 and alive_count > 0 and comeback_ratio > 0 and alive_count * comeback_ratio <= started_hunters
+
+
+func _helmet_due(elapsed: float) -> bool:
+	return helmet_delay > 0.0 and elapsed >= helmet_delay
+
+
 func _begin_hp() -> void:
 	_reset_hp()
 	if not Network.is_host or game_ended or gm.current_phase != PH.INGAME:
 		return
-	hp_limit = maxi(1000, int(_tweak_value("boss_hp")))
+	hp_limit = _primary_hp(started_hunters)
 	for id in [jugg_id, twin_id]:
 		if id <= 0 or boss_hp.has(id):
 			continue
@@ -2785,7 +3144,7 @@ func _tick_intel(delta: float) -> void:
 		return
 	intel_clock = 0.0
 	var scan := jugg_kit == HOUND_KIT
-	for index in hunter_offer:
+	for index in (active_cards.keys() if personal_round else hunter_offer):
 		if HUNTER_KITS[index][0] in INTEL_ROLES:
 			scan = true
 	if not scan or boss_hp.is_empty():
@@ -2926,10 +3285,7 @@ func _quirk_life(h: Human, role: String) -> Dictionary:
 func _quirk_role(h: Human) -> String:
 	if h.id <= 0 or h.team != HUNTER or _is_zombie(h):
 		return ""
-	var slot := int(gm.get_player_stat(h.id, "kit_index"))
-	if slot < 0 or slot >= hunter_offer.size():
-		return ""
-	var idx := int(hunter_offer[slot])
+	var idx := _hunter_index(h.id)
 	if idx < QUIRK_FIRST or idx >= QUIRK_FIRST + QUIRK_COUNT:
 		return ""
 	return HUNTER_KITS[idx][0]
@@ -3121,7 +3477,7 @@ func _tick_quirks(delta: float) -> void:
 	var dt := quirk_clock
 	quirk_clock = 0.0
 	var enabled := false
-	for idx in hunter_offer:
+	for idx in (active_cards.keys() if personal_round else hunter_offer):
 		if idx >= QUIRK_FIRST and idx < QUIRK_FIRST + QUIRK_COUNT:
 			enabled = true
 			break
@@ -3237,7 +3593,6 @@ func _bulwark_doors(delta: float) -> void:
 # on the survivors, spawned at a spawn point away from the Juggernaut and given one of the offered classes
 # at random. Later arrivals watch until the next round (the game's own behaviour). The lobby list shows
 # "ROUND n - LIVE JOIN" while joining is open.
-const LIVE_JOIN_WINDOW = 120.0   # seconds into the round
 func _live_join(delta: float) -> void:
 	live_clock += delta
 	if live_clock < 1.0:
@@ -3247,7 +3602,7 @@ func _live_join(delta: float) -> void:
 	_set_mode_name(in_round)
 	if gm.current_phase != PH.INGAME or game_ended or jugg_id < 0:
 		return
-	var open: bool = round_clock < LIVE_JOIN_WINDOW and not last_stand
+	var open := _join_open(round_clock)
 	_set_status(open)
 	if not open:
 		return
@@ -3261,6 +3616,8 @@ func _live_join(delta: float) -> void:
 		gm.set_player_stat(id, "team", HUNTER)
 		Network.send(id, gm, "RPC_update_joined_team", [HUNTER])
 		gm.update_team_member_lists()
+		if personal_round:
+			_personal_hand(id)
 		gm.set_player_stat(id, "kit_index", randi() % 4)
 		gm.distributed_kit_player_ids.erase(id)
 		gm.respawn_player(id, _camp_spawns(1).slice(0, 1))
@@ -3286,6 +3643,7 @@ func _make_twin() -> void:
 		Globals.send_system_message(0, "The Twins found nobody to swap, so he fights alone.")
 		return
 	twin_id = pool.pick_random()
+	hands.erase(twin_id)
 	gm.set_player_stat(twin_id, "team", JUGG)
 	Network.send(twin_id, gm, "RPC_update_joined_team", [JUGG])
 	gm.update_team_member_lists()
@@ -3308,8 +3666,9 @@ func _make_twin() -> void:
 
 
 func _give_twin_kit(id: int) -> void:
+	var serial := deal_serial
 	await get_tree().create_timer(0.9).timeout
-	if gm.current_phase != PH.INGAME or id != twin_id:
+	if serial != deal_serial or gm.current_phase != PH.INGAME or id != twin_id:
 		return
 	var h = Globals.get_human_by_id(id)
 	var j = Globals.get_human_by_id(jugg_id)
@@ -3367,7 +3726,7 @@ func _twin_gear(delta: float, twin) -> void:
 		twin.head.armor = _helmet_value()
 	elif twin.head.armor <= 0.0:
 		twin_hel_gone += delta
-		if twin_hel_gone >= HELMET_BACK:
+		if _helmet_due(twin_hel_gone):
 			twin.head.armor = _helmet_value()
 			twin_hel_gone = 0.0
 	else:
@@ -3375,14 +3734,28 @@ func _twin_gear(delta: float, twin) -> void:
 
 
 func _give_kit_later(id: int) -> void:
-	await get_tree().create_timer(0.9).timeout
-	if gm.current_phase != PH.INGAME:
-		return
-	var h = Globals.get_human_by_id(id)
-	if h != null and h.alive and h.team == HUNTER:
-		gm.distributed_kit_player_ids.erase(id)
-		gm.distribute_kit(h)
+	var serial := deal_serial
+	for attempt in 12:
+		await get_tree().create_timer(0.9 if attempt == 0 else 0.2).timeout
+		if serial != deal_serial or not is_instance_valid(gm) or gm.current_phase != PH.INGAME or game_ended or _is_jugg(id):
+			return
+		if not gm.get_all_player_ids().has(id) or gm.get_player_stat(id, "team") != HUNTER:
+			return
+		var h = Globals.get_human_by_id(id)
+		if h == null or h.team != HUNTER:
+			continue
+		if not h.alive:
+			return
+		if personal_round:
+			if personal_issued.has(id):
+				return
+			if not _issue_hunter(h):
+				continue
+		else:
+			gm.distributed_kit_player_ids.erase(id)
+			gm.distribute_kit(h)
 		_propane_issue(h)
+		return
 
 
 # The lobby list's mode line: "Boss Fight: Lumberjack" while a round runs with that class, plain
@@ -3479,8 +3852,7 @@ const HOBO_PUSH = 1.4
 func _is_hobo(human) -> bool:
 	if human.id == 0 or human.team != HUNTER:
 		return false
-	var idx: int = int(gm.get_player_stat(human.id, "kit_index"))
-	return idx >= 0 and idx < hunter_offer.size() and HUNTER_KITS[hunter_offer[idx]][0] == "Hobo"
+	return _kit_name(human) == "Hobo"
 
 
 func _hobo(delta: float) -> void:
@@ -3601,8 +3973,7 @@ func _duffel_to_hand(bag) -> void:
 	for human in Globals.get_all_humans():
 		if not human.alive or human.id == 0 or human.team != HUNTER:
 			continue
-		var idx: int = int(gm.get_player_stat(human.id, "kit_index"))
-		if idx < 0 or idx >= hunter_offer.size() or not ["Kamikaze", "Smuggler"].has(HUNTER_KITS[hunter_offer[idx]][0]):
+		if not ["Kamikaze", "Smuggler"].has(_kit_name(human)):
 			continue
 		if human.armR_manager.attached_item and human.armL_manager.attached_item:
 			continue
@@ -3615,10 +3986,8 @@ func _duffel_to_hand(bag) -> void:
 
 
 func _kit_name(human) -> String:
-	var idx: int = int(gm.get_player_stat(human.id, "kit_index"))
-	if idx < 0 or idx >= hunter_offer.size():
-		return ""
-	return HUNTER_KITS[hunter_offer[idx]][0]
+	var index := _hunter_index(human.id)
+	return HUNTER_KITS[index][0] if index >= 0 else ""
 
 
 # Smuggler: opening his bag spills a random gun with a spare magazine and two healing items at his feet.
@@ -4306,13 +4675,13 @@ func _clear_zombies() -> void:
 
 # Once, when most survivors are gone, the stragglers find supplies.
 func _comeback() -> void:
-	if comeback_done or started_hunters < 3:
+	if comeback_done or started_hunters < 3 or comeback_ratio == 0:
 		return
 	var alive: Array = []
 	for human in Globals.get_all_humans():
 		if human.alive and human.team == HUNTER and not human.is_arrested and human.id != 0:
 			alive.append(human)
-	if alive.size() >= 1 and alive.size() * 3 <= started_hunters:
+	if _comeback_due(alive.size()):
 		comeback_done = true
 		for human in alive:
 			_give(human, "stimulants")
@@ -4324,38 +4693,41 @@ func _comeback() -> void:
 # At the start of the round a few SMGs, each with spare magazines, are left lying around the map,
 # away from the Juggernaut. They are ordinary items, so every player can see and pick them up.
 func _drop_loot() -> void:
-	if gm.level == null:
+	var gun_count := int(_tweak_value("loot_guns"))
+	var heal_count := int(_tweak_value("loot_heals"))
+	if gm.level == null or gun_count + heal_count == 0:
 		return
 	var anchors: Array = []
 	for group in [gm.level.random_spawnpoints, gm.level.bandit_spawnpoints, gm.level.police_spawnpoints]:
-		anchors += group.get_children()
+		if is_instance_valid(group):
+			anchors += group.get_children()
 	if anchors.is_empty():
 		return
 	var jugg = Globals.get_human_by_id(jugg_id) if jugg_id >= 0 else null
 	var spots: Array = []   # every item gets its own random place, so no two rounds look alike
-	for k in LOOT_COUNT + LOOT_HEAL_PILES:
+	for k in gun_count + heal_count:
 		spots.append(_loot_point(anchors, jugg))
 	var guns: Array = HUNTER_LOOT_GUNS.duplicate()
 	guns.shuffle()
-	guns = guns.slice(0, LOOT_COUNT)
+	guns = guns.slice(0, gun_count)
 	var n := 0
 	for gun in guns:
 		var pos: Vector3 = spots[n % spots.size()] + Vector3(0.0, 0.6, 0.0)
 		n += 1
 		Globals.spawn_object(gun, Network.steam_id, pos)
-		for mag in _magazines(gun, LOOT_MAGS):
+		for mag in _magazines(gun, int(_tweak_value("loot_mags"))):
 			var spread := Vector3(randf_range(-0.4, 0.4), 0.2, randf_range(-0.4, 0.4))
 			Globals.spawn_object(mag, Network.steam_id, pos + spread)
-	for k in LOOT_HEAL_PILES:
+	for k in heal_count:
 		var pos: Vector3 = spots[n % spots.size()] + Vector3(0.0, 0.6, 0.0)
 		n += 1
 		for m in 2:
 			var heal: String = LOOT_HEALS.pick_random()
 			var spread := Vector3(randf_range(-0.3, 0.3), 0.2 * m, randf_range(-0.3, 0.3))
 			Globals.spawn_object(heal, Network.steam_id, pos + spread)
-	_log("dropped %s and %d heal piles" % [str(guns), LOOT_HEAL_PILES])
-	Globals.send_system_message(0, "SUPPLY DROP: %d guns and %d medical piles on the map." % [guns.size(), LOOT_HEAL_PILES])
-	_news_text("SUPPLY DROP REPORTED. WEAPONS AND MEDICAL SUPPLIES SCATTERED ACROSS THE DISTRICT. FIRST COME, FIRST SERVED.", HUNTER)
+	_log("dropped %s and %d heal piles" % [str(guns), heal_count])
+	Globals.send_system_message(0, "SUPPLY DROP: %d guns and %d medical piles on the map." % [guns.size(), heal_count])
+	_news_text("SUPPLY DROP REPORTED. CHECK THE DISTRICT FOR SUPPLIES.", HUNTER)
 
 
 # A random spot on the floor somewhere around a random spawn point: a few metres out in a random
@@ -4386,7 +4758,7 @@ func _time_left() -> float:
 	var t = gm.round_timer
 	if t != null and not t.is_stopped() and t.time_left > 0.0:
 		return t.time_left
-	return round_seconds - round_clock
+	return active_duration - round_clock
 
 
 func _start_last_stand() -> void:
@@ -4399,13 +4771,13 @@ func _start_last_stand() -> void:
 			var gun: String = LAST_STAND_GUNS.pick_random()
 			var pos: Vector3 = human.hips.global_position + Vector3(0.0, 0.5, 0.0)
 			Globals.spawn_object(gun, Network.steam_id, pos)
-			for mag in _magazines(gun, 3):
+			for mag in _magazines(gun, int(_tweak_value("last_mags"))):
 				var spread := Vector3(randf_range(-0.4, 0.4), 0.2, randf_range(-0.4, 0.4))
 				Globals.spawn_object(mag, Network.steam_id, pos + spread)
 			Globals.send_system_message(human.id, "LAST STAND! A %s has landed at your feet, with spare magazines." % gun.to_upper())
 			given += 1
 	_log("last stand: %d survivors got a gun at their feet, %.1f seconds left" % [given, gm.round_timer.time_left])
-	_news_text("FINAL MINUTE. SUPPLIES DROPPED TO THE LAST OF THE SURVIVORS.", HUNTER)
+	_news_text("LAST STAND. SUPPLIES DROPPED TO THE LAST OF THE SURVIVORS.", HUNTER)
 
 
 # A brainless dummy, in front of you or at the SMOG spawn. An armoured one is a real tank:
@@ -4448,6 +4820,7 @@ func _input(event: InputEvent) -> void:
 			_make_admin()
 		else:
 			admin.visible = not admin.visible
+			pending_slot = 0
 		if admin.visible:
 			_admin_refresh()
 		var me = Globals.get_player_by_id(Network.steam_id)
@@ -4498,29 +4871,187 @@ func _admin_row(parent: Control) -> GridContainer:
 	parent.add_child(grid)
 	return grid
 
-func _make_admin():
+const SETTING_NAMES := {
+	"round": "Длительность",
+	"wins": "Побед до конца матча",
+	"setup_time": "Выбор класса",
+	"ready_wait": "Старт после готовности",
+	"win_time": "Итоги матча",
+	"live_join": "Вход в бой",
+	"rotation": "Выбор босса",
+	"boss_hp": "Базовое здоровье",
+	"hp_auto": "Бонус за охотников",
+	"scale": "Броня за охотника",
+	"helmet": "Прочность шлема",
+	"helmet_back": "Возврат шлема",
+	"speed": "Ускорение",
+	"kick": "Удар спартанца",
+	"zombie": "Урон зомби",
+	"hp_display": "Индикация HP",
+	"impact": "Тряска камеры",
+	"news_gap": "Интервал новостей",
+	"rare_events": "Шанс события",
+	"rare_kind": "Предмет события",
+	"rarity": "Редкость охотников",
+	"loot_guns": "Оружие на карте",
+	"loot_mags": "Магазины на оружие",
+	"loot_heals": "Точки с медикаментами",
+	"comeback": "Помощь выжившим",
+	"last_at": "Финальная раздача",
+	"last_mags": "Магазины в финале"
+}
+const PAGE_NAMES := ["Матч", "Босс", "Припасы", "Карты", "Профили", "Хост"]
+const PRESET_TIPS := [
+	"Исходный баланс: 6 мин, 1000 HP, редкость Standard и 20% на событие.",
+	"4 минуты, 5 побед. Выбор за 30 с, старт через 1 с после готовности. Финальная раздача за 30 с.",
+	"Без лута на карте, событий, позднего входа и автоматической помощи. Босс получает +50 HP за охотника сверх четырёх.",
+	"Очередь боссов, редкость Party, больше припасов и помощь при потере половины отряда. События по-прежнему редкие."
+]
+
+
+func _page_label(parent: Control, text: String, size := 13) -> Label:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", size)
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(label)
+	return label
+
+
+func _panel_button(parent: Control, text: String, callback: Callable) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_control(btn)
+	btn.pressed.connect(callback)
+	parent.add_child(btn)
+	return btn
+
+
+func _select_admin_page(index: int) -> void:
+	pending_slot = 0
+	for i in admin_pages.size():
+		admin_pages[i].visible = i == index
+		admin_tabs[i].set_pressed_no_signal(i == index)
+	_feedback("Автосохранение   ·   «далее» — со следующего этапа или раздачи.")
+
+
+func _settings_group(box: VBoxContainer, heading: String, keys: Array) -> void:
+	_admin_header(box, heading)
+	for k in keys:
+		_admin_tweak(box, _tweak(k))
+
+
+func _show_preset(index: int) -> void:
+	preset_hint.text = PRESET_TIPS[index]
+
+
+func _use_preset() -> void:
+	_apply_preset(preset_picker.get_item_text(preset_picker.selected))
+
+
+func _profile_page(box: VBoxContainer) -> void:
+	_admin_header(box, "ГОТОВЫЕ НАСТРОЙКИ")
+	var row := _admin_row(box)
+	preset_picker = OptionButton.new()
+	_style_control(preset_picker)
+	preset_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for title in HOST_PRESETS:
+		preset_picker.add_item(title)
+	row.add_child(preset_picker)
+	preset_picker.item_selected.connect(_show_preset)
+	preset_apply = _panel_button(row, "Применить", _use_preset)
+	preset_hint = _page_label(box, "")
+	preset_hint.custom_minimum_size.y = 56
+	_show_preset(0)
+	_admin_header(box, "МОИ НАСТРОЙКИ")
+	var cfg := _config()
+	for slot in range(1, 4):
+		var bar := HBoxContainer.new()
+		box.add_child(bar)
+		_page_label(bar, "Слот %d" % slot)
+		slot_savers.append(_panel_button(bar, "Записать", _ask_store.bind(slot)))
+		var restore := _panel_button(bar, "Загрузить", _load_profile.bind(slot))
+		restore.disabled = cfg == null or not cfg.has_section("profile_%d" % slot)
+		slot_loaders.append(restore)
+	_page_label(box, "В слоте сохраняются ползунки, режим карт и лента. Игроки, закреплённые классы и счёт в профиль не входят. Для замены занятого слота нажми «Записать» дважды.")
+	_admin_button(box, "Сбросить настройки до стандартных", "Личные слоты не удаляются.", "reset_tweaks")
+
+
+func _make_admin() -> void:
 	admin = PanelContainer.new()
 	admin_target = Network.steam_id
-	admin.add_theme_stylebox_override("panel", _box(Color(0.04, 0.04, 0.04, 0.94), ORANGE, 2))
+	admin.add_theme_stylebox_override("panel", _box(Color(0.045, 0.043, 0.04, 0.98), ORANGE, 2))
 	gm.get_node("interface").add_child(admin)
-	admin.position = Vector2(16, 30)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(380, 520)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	admin.add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 5)
-	scroll.add_child(box)
+	admin.position = Vector2(16, 22)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 7)
+	root.custom_minimum_size = Vector2(526, clampf(get_viewport().get_visible_rect().size.y - 62.0, 368.0, 588.0))
+	admin.add_child(root)
+	var title := HBoxContainer.new()
+	root.add_child(title)
+	_page_label(title, "RED  /  JUGGERNAUT", 17)
+	_panel_button(title, "Закрыть   F7", _hide_admin)
+	var nav := HBoxContainer.new()
+	root.add_child(nav)
+	for i in PAGE_NAMES.size():
+		var tab := _panel_button(nav, PAGE_NAMES[i], _select_admin_page.bind(i))
+		tab.toggle_mode = true
+		admin_tabs.append(tab)
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.follow_focus = true
+		root.add_child(scroll)
+		admin_pages.append(scroll)
+		var content := VBoxContainer.new()
+		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		content.add_theme_constant_override("separation", 5)
+		scroll.add_child(content)
+	admin_status = _page_label(root, "")
+	admin_status.custom_minimum_size.y = 22
+	var box: VBoxContainer = admin_pages[0].get_child(0)
+	_settings_group(box, "ХОД МАТЧА", ["round", "wins", "setup_time", "ready_wait", "win_time"])
+	_settings_group(box, "ИГРОКИ", ["rotation", "live_join"])
+	box = admin_pages[1].get_child(0)
+	admin_summary = _page_label(box, "")
+	admin_summary.add_theme_color_override("font_color", Color("ffbc88"))
+	_settings_group(box, "ЗДОРОВЬЕ И ЗАЩИТА", ["boss_hp", "hp_auto", "scale", "helmet", "helmet_back"])
+	_settings_group(box, "СПОСОБНОСТИ", ["speed", "kick", "zombie"])
+	box = admin_pages[2].get_child(0)
+	_settings_group(box, "СТАРТОВЫЕ ПРИПАСЫ", ["loot_guns", "loot_heals", "loot_mags"])
+	_settings_group(box, "ПОМОЩЬ ОХОТНИКАМ", ["comeback", "last_at", "last_mags"])
+	_settings_group(box, "РЕДКИЕ СОБЫТИЯ", ["rare_events", "rare_kind"])
+	box = admin_pages[3].get_child(0)
+	personal_check = CheckButton.new()
+	personal_check.text = "Личные карты охотников / Personal cards"
+	personal_check.tooltip_text = "Со следующей раздачи: у каждого свои 4 карты. Выключи для общей четвёрки. Закреплённая карта первая у всех."
+	personal_check.add_theme_font_size_override("font_size", 13)
+	personal_check.toggled.connect(_personal_toggled)
+	box.add_child(personal_check)
+	_make_boss_selector(box)
+	_make_hunter_selector(box)
+	_settings_group(box, "КАРТОЧКИ И ИНДИКАЦИЯ", ["rarity", "hp_display", "impact", "news_gap"])
+	_admin_header(box, "ЛЕНТА НОВОСТЕЙ")
+	admin_banner_check = CheckButton.new()
+	admin_banner_check.text = "Фоновые заголовки"
+	admin_banner_check.add_theme_font_size_override("font_size", 13)
+	admin_banner_check.set_pressed_no_signal(banner_on)
+	admin_banner_check.toggled.connect(_admin_banner_toggled)
+	box.add_child(admin_banner_check)
+	var line := LineEdit.new()
+	line.placeholder_text = "Введи заголовок и нажми Enter"
+	line.add_theme_font_size_override("font_size", 13)
+	line.text_submitted.connect(_admin_message.bind(line))
+	box.add_child(line)
 
-	var title := Label.new()
-	title.text = "JUGGERNAUT ADMIN   (F7 to close)"
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", Color.WHITE)
-	box.add_child(title)
-
+	_profile_page(admin_pages[4].get_child(0))
+	box = admin_pages[5].get_child(0)
 	_admin_header(box, "PLAYER")
 	admin_players = OptionButton.new()
+	admin_players.fit_to_longest_item = false
+	admin_players.clip_text = true
 	admin_players.tooltip_text = "The player the buttons below will affect."
 	_style_control(admin_players)
 	admin_players.get_popup().add_theme_font_size_override("font_size", 13)
@@ -4529,15 +5060,6 @@ func _make_admin():
 	var row := _admin_row(box)
 	_admin_button(row, "Make them the next Juggernaut", "They become the Juggernaut when the next round starts.", "next_jugg")
 	_admin_button(row, "Kill them now", "Instantly kills a hunter. Bosses are protected.", "kill")
-
-	_make_boss_selector(box)
-	_make_hunter_selector(box)
-
-	_admin_header(box, "TWEAKS (sliders 1 to 4, saved between games)")
-	for t in TWEAKS:
-		_admin_tweak(box, t)
-	row = _admin_row(box)
-	_admin_button(row, "Reset tweaks to normal", "Restores 1000 boss HP and the default settings.", "reset_tweaks")
 
 	_admin_header(box, "JUGGERNAUT")
 	row = _admin_row(box)
@@ -4559,26 +5081,26 @@ func _make_admin():
 	_admin_button(row, "Slow motion", "Triggers the game's slow-motion effect.", "slow")
 	_admin_button(row, "Launch everyone up", "Throws every player into the air.", "yeet")
 
-	_admin_header(box, "NEWS STRIP")
-	admin_banner_check = CheckButton.new()
-	admin_banner_check.text = "Show filler headlines"
-	admin_banner_check.add_theme_font_size_override("font_size", 13)
-	admin_banner_check.set_pressed_no_signal(banner_on)
-	admin_banner_check.toggled.connect(_admin_banner_toggled)
-	box.add_child(admin_banner_check)
-	var line := LineEdit.new()
-	line.placeholder_text = "Type a headline and press Enter"
-	line.add_theme_font_size_override("font_size", 13)
-	line.text_submitted.connect(_admin_message.bind(line))
-	box.add_child(line)
-
 	_admin_header(box, "SOLO TESTING")
 	row = _admin_row(box)
 	_admin_button(row, "Spawn dummy hunter", "Spawns a standing dummy survivor in front of you. Good target practice.", "dummy_hunter")
 	_admin_button(row, "Spawn armoured dummy", "Spawns a dummy with Juggernaut armour and health, to test damage.", "dummy_jugg")
 	_admin_button(row, "Play as survivor (toggle)", "Restarts the round with YOU as a survivor and a dummy Juggernaut. Press again to go back.", "solo_survivor")
 
+	_sync_controls()
+	_select_admin_page(0)
+
+
+func _hide_admin() -> void:
+	admin.hide()
+	pending_slot = 0
+	var me = Globals.get_player_by_id(Network.steam_id)
+	if me:
+		me.admin_menu_active = false
+
+
 func _admin_refresh() -> void:
+	_sync_controls()
 	admin_players.clear()
 	var ids: Array = gm.get_all_player_ids()
 	for id in ids:
@@ -4618,7 +5140,7 @@ func _make_hunter_selector(box: VBoxContainer) -> void:
 	_admin_header(box, "NEXT HUNTER CARD (one round)")
 	admin_hunter = OptionButton.new()
 	_style_control(admin_hunter)
-	admin_hunter.tooltip_text = "Reserve the first card. Hunters still choose from four kits."
+	admin_hunter.tooltip_text = "Одна общая первая карта. В личном режиме три другие у каждого свои."
 	var popup := admin_hunter.get_popup()
 	popup.max_size = Vector2i(0, 420)
 	popup.add_theme_font_size_override("font_size", 13)
@@ -4632,6 +5154,11 @@ func _make_hunter_selector(box: VBoxContainer) -> void:
 	admin_hunter.select(forced_hunter + 1)
 
 
+func _personal_toggled(enabled: bool) -> void:
+	personal_cards = enabled
+	_commit_controls("Следующая раздача: личные карты." if enabled else "Следующая раздача: общие карты.")
+
+
 func _admin_hunter_selected(index: int) -> void:
 	forced_hunter = index - 1
 
@@ -4642,8 +5169,7 @@ func _admin_class_selected(index: int) -> void:
 
 func _admin_banner_toggled(pressed: bool) -> void:
 	banner_on = pressed
-	if not pressed:
-		rare_news = ""
+	_commit_controls("Настройки ленты сохранены.")
 
 
 func _admin_message(text: String, line: LineEdit) -> void:
