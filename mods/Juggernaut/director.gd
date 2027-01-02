@@ -1,5 +1,5 @@
 extends Node
-# RED Juggernaut Host HP 2.4 32P: only the lobby host installs this edition.
+# RED Juggernaut Host HP 2.6.2 32P: only the lobby host installs this edition.
 const HUNTER = 1  # Zelenomash side
 const JUGG = 2    # SMOG side
 var round_seconds := 360   # set by the tweak sliders
@@ -44,7 +44,31 @@ const JUGG_KITS = [
 	["The Wraith", "PB and blade. Every 12s: 3s of speed and half damage.", "pb", "knife_B", ["smoke_grenade", "smoke_grenade", "flash_grenade", "stimulants"]],
 	["The Hound", "Suchka. Ping nearest hunter every 8s. Sprint if within 12 m.", "suchka", "bayonet", ["stimulants", "flash_grenade", "bandage"]],
 	["The Collector", "AKS. Each kill banks 40 shield points, up to 120.", "aks", "revolver", ["medkit", "bandage"]],
+	["The Vampire", "PB + bayonet. Drain 25% of blood damage. Blood Moon: 50% for 6s every 24s. Cap 300.", "pb", "bayonet", ["smoke_grenade", "stimulants", "bandage"]],
+	["The Smoke Artist", "Kiparis. Every 18s vanish into smoke with a 4s sprint.", "kiparis", "knife_A", ["smoke_grenade", "gasmask", "bandage"]],
+	["The Pub Owner", "Shotgun + broken bottle. Every 22s drop two beers and sprint for 5s.", "izh", "broken_bottle", ["beer", "beer", "medkit"]],
+	["The Pinata", "RPK. Drop first aid and sprint for 3s at 75%, 50% and 25% HP.", "rpk", "bat", ["bandage", "bandage", "medkit"]],
+	["The Rewinder", "AS VAL. Remember HP at 12s, restore up to 80 lost HP 6s later. Repeats.", "devyatka", "tt", ["camera", "bandage", "medkit"]],
+	["The Traffic Cop", "AKS + baton. Red: 4s half damage. Green: 4s sprint. Starts after 8s.", "aks", "baton", ["megaphone", "flash_grenade", "bandage"]],
+	["The Taxman", "Saiga + revolver. Collect 25% of blood damage as shield. Cap 100.", "saiga", "revolver", ["megaphone", "bandage"]],
+	["The Berserker", "AKMS + hammer. Once at 30% HP: sprint and 40% less damage for 10s.", "akms", "hammer_B", ["stimulants", "stimulants", "bandage"]],
+	["The Bad Santa", "RPD. Every 20s: aid for all, smoke or a 6s sleigh sprint. No repeats.", "bubenka", "snubnose", ["beer", "medkit", "smoke_grenade"]],
+	["The Inspector", "PP-90 and a clipboard substitute. Cancel every fifth damage packet.", "ppn", "hammer_A", ["camera", "megaphone", "bandage"]],
+	["The Combo King", "Suchka. Kills within 10s heal 20, 40, then 60 HP. Sprint on a streak.", "suchka", "sw", ["flash_grenade", "stimulants", "medkit"]],
+	["The DJ", "PPS + megaphone. Bass drop every 12s: 50 temporary shield and 3s sprint.", "pps", "bat", ["megaphone", "beer", "smoke_grenade"]],
 ]
+const VAMP_KIT = 22
+const SMOKE_ART_KIT = 23
+const PUB_KIT = 24
+const PINATA_KIT = 25
+const REWIND_KIT = 26
+const TRAFFIC_KIT = 27
+const TAX_KIT = 28
+const RAGE_KIT = 29
+const SANTA_KIT = 30
+const INSPECT_KIT = 31
+const COMBO_KIT = 32
+const DJ_KIT = 33
 const RAM_KIT = 14
 const SENTINEL_KIT = 15
 const PHOENIX_KIT = 16
@@ -77,103 +101,140 @@ const HUNTER_KITS = [
 	["Scout", "Fast SMG, light kit.", "kedr", "", ["bandage"], 1],
 	["Sheriff", "Revolver and a plank.", "revolver", "plank", ["bandage"]],
 	["Medic", "Pistol, two stimulants and a full set of healing supplies.", "pm", "", ["stimulants", "stimulants", "medkit", "medkit", "bandage", "bandage"]],
-	["Handyman", "Nailgun and hammer.", "nailgun", "hammer_A", ["bandage", "bandage"], 2],
+	["Handyman", "Nailgun and two dressings. Repairs on request.", "nailgun", "", ["bandage", "bandage"], 2],
 	["Hunter", "Bolt-action hunting rifle and nothing else. One spare magazine, so make every shot count.", "hunter", "", ["bandage"], 1],
 	["Arsonist", "APS pistol and a molotov.", "aps", "", ["molotov", "bandage"]],
 	["Gunslinger", "Two revolvers, two spare magazines for each.", "revolver", "revolver", ["bandage"], 2],
-	["Brawler", "Baseball bat, no gun. Two bandages and a stimulant.", "bat", "", ["bandage", "bandage", "stimulants"]],
-	["Patrolman", "PM pistol and a baton.", "pm", "baton", ["bandage"]],
-	["Vagabond", "S&W revolver and a bayonet.", "sw", "bayonet", ["bandage", "stimulants"]],
+	["Brawler", "Snubnose, two bandages and a stimulant.", "snubnose", "", ["bandage", "bandage", "stimulants"]],
+	["Patrolman", "PM pistol and a bandage.", "pm", "", ["bandage"]],
+	["Vagabond", "S&W revolver and a stimulant.", "sw", "", ["bandage", "stimulants"]],
 	["Farmer", "Single-barrel shotgun. Two shots, then pray.", "toz", "", ["bandage"], 1],
 	["Journalist", "Snubnose and a camera. Here for the story.", "snubnose", "", ["camera", "bandage"]],
-	["Plumber", "S&W revolver and a knife.", "sw", "knife_A", ["bandage"]],
+	["Plumber", "S&W revolver and a bandage.", "sw", "", ["bandage"]],
 	["Kamikaze", "No gun. A duffel bag. Open it and run.", "", "", ["duffel_bag"]],
 	["Enforcer", "PM pistol and a riot shield.", "pm", "", ["shield_bzt", "bandage"]],
 	["Loudmouth", "PM pistol and a megaphone to annoy the Juggernaut.", "pm", "", ["megaphone", "bandage"]],
-	["Vape Addict", "A knife and a pile of smoke grenades.", "knife_A", "", ["smoke_grenade", "smoke_grenade", "smoke_grenade", "smoke_grenade"]],
-	["Hobo", "A broken bottle and a case of beer. Drinking heals and speeds him up.", "broken_bottle", "", ["beer_case"]],
+	["Vape Addict", "PB and four smoke grenades.", "pb", "", ["smoke_grenade", "smoke_grenade", "smoke_grenade", "smoke_grenade"]],
+	["Hobo", "Snubnose and a beer case. Drinking heals and speeds him up.", "snubnose", "", ["beer_case"]],
 	["Smuggler", "Revolver and a supply bag. Open it to drop a gun and two heals.", "revolver", "", ["duffel_bag"], 2],
 	["Trapper", "Pistol and a flashbang tripwire. Set it low, across a doorway or corridor.", "pm", "", ["tripwire", "bandage"]],
 	["Amputee", "One leg gone, a double barrel. He limps but still fights.", "toz", "", ["bandage"], 1],
 	["Tracker", "PB and smoke. Get the nearest boss range every 8s.", "pb", "", ["smoke_grenade", "bandage"], 1],
 	["Analyst", "TT and camera. Read nearest boss HP every 8s.", "tt", "", ["camera", "bandage"], 1],
-	["Paramedic", "Shield, two medkits and a stimulant. No gun.", "baton", "", ["shield_bzt", "medkit", "medkit", "stimulants"]],
+	["Paramedic", "Shield, two medkits and a stimulant. No gun.", "", "", ["shield_bzt", "medkit", "medkit", "stimulants"]],
 	["Smokejumper", "APS, gas mask and two smokes. Cover a retreat.", "aps", "", ["gasmask", "smoke_grenade", "smoke_grenade"], 1],
 	["Breacher", "Pump shotgun and one flash. Lead the entry.", "izh", "", ["flash_grenade", "bandage"], 1],
-	["Riot Cop", "Shield, baton and a flash. Hold a chokepoint.", "snubnose", "baton", ["shield_bzt", "flash_grenade"], 1],
+	["Riot Cop", "Shield, snubnose and a flash. Hold a chokepoint.", "snubnose", "", ["shield_bzt", "flash_grenade"], 1],
 	["Saboteur", "PB, a charge and a detonator. Prepare an ambush.", "pb", "", ["explosive_charge", "detonator"], 1],
 	["Hazmat", "Mask, tear gas and a pistol. Deny a corridor.", "pm", "", ["gasmask", "tear_gas_grenade", "bandage"], 1],
 	["Duelist", "TT and revolver. Switch instead of reloading.", "tt", "revolver", ["stimulants"], 1],
-	["Carpenter", "Nailgun, hammer and two planks for barricades.", "nailgun", "hammer_B", ["plank", "plank", "bandage"], 2],
-	["Ranger", "Hunting rifle, knife and smoke. Fire and relocate.", "hunter", "knife_B", ["smoke_grenade"], 1],
+	["Carpenter", "Nailgun and two planks for barricades.", "nailgun", "", ["plank", "plank", "bandage"], 2],
+	["Ranger", "Hunting rifle and smoke. Fire and relocate.", "hunter", "", ["smoke_grenade"], 1],
 	["Rescuer", "Kedr, medkit and smoke. Get a teammate out.", "kedr", "", ["medkit", "smoke_grenade"], 1],
 	["Watchman", "S&W and flash. Every 8s, warn if a boss is within 18 m.", "sw", "", ["flash_grenade", "bandage"], 1],
 	["Spotter", "PM and camera. Read boss HP and range within 25 m every 8s.", "pm", "", ["camera", "smoke_grenade"], 1],
-	["Lookout", "Snub and knife. Check if the boss is above or below every 8s.", "snubnose", "knife_A", ["gasmask"], 1],
+	["Lookout", "Snubnose and mask. Check boss elevation every 8s.", "snubnose", "", ["gasmask"], 1],
 	["Profiler", "PB and camera. Inspect boss helmet and shield every 8s.", "pb", "", ["camera", "bandage"], 1],
 	["Pathfinder", "PPN, flash and smoke. Lead the advance.", "ppn", "", ["flash_grenade", "smoke_grenade"], 1],
-	["Night Courier", "PB and bayonet. Sprint between smoke screens.", "pb", "bayonet", ["stimulants", "smoke_grenade"], 1],
-	["Bushwhacker", "Mask, shotgun and a blade. Wait out the gas.", "toz", "knife_A", ["gasmask", "bandage"], 1],
+	["Night Courier", "PB and a stimulant. Sprint between smoke screens.", "pb", "", ["stimulants", "smoke_grenade"], 1],
+	["Bushwhacker", "Mask and shotgun. Wait out the gas.", "toz", "", ["gasmask", "bandage"], 1],
 	["Pointman", "Kiparis and one flash. Travel light, enter first.", "kiparis", "", ["flash_grenade"], 1],
 	["Reservist", "PPS and two dressings. Keep a lane covered.", "pps", "", ["bandage", "bandage"], 1],
-	["Outrider", "Suchka with smoke for breaking contact.", "suchka", "", ["smoke_grenade"], 1],
-	["Militiaman", "AKS and one spare magazine. No sidearm.", "aks", "", ["bandage"], 1],
-	["Locksmith", "Pump shotgun, hammer and a stimulant. Work up close.", "izh", "hammer_A", ["stimulants"], 1],
+	["Outrider", "Kiparis with smoke for breaking contact.", "kiparis", "", ["smoke_grenade"], 1],
+	["Militiaman", "PPS-43 and one spare magazine. No sidearm.", "pps", "", ["bandage"], 1],
+	["Locksmith", "Pump shotgun and a stimulant.", "izh", "", ["stimulants"], 1],
 	["Poacher", "Hunting rifle with a pocket revolver for close calls.", "hunter", "snubnose", ["bandage"], 1],
 	["Stormtrooper", "Saiga and one spare magazine. No grenades.", "saiga", "", ["bandage"], 1],
 	["Rail Guard", "Double barrel, TT and flash. Hold the stairs.", "toz", "tt", ["flash_grenade"], 1],
-	["Plainclothes", "APS with spare ammo and a concealed blade.", "aps", "knife_B", ["bandage"], 2],
-	["Pursuer", "Kedr, baton and a sprint dose for a moving fight.", "kedr", "baton", ["stimulants"], 1],
+	["Plainclothes", "APS with two spare magazines.", "aps", "", ["bandage"], 2],
+	["Pursuer", "Kedr and a sprint dose for a moving fight.", "kedr", "", ["stimulants"], 1],
 	["Field Nurse", "Pocket revolver. Two medkits under smoke cover.", "snubnose", "", ["medkit", "medkit", "smoke_grenade"], 1],
-	["Trauma Tech", "Trade your gun for two medkits and two dressings.", "knife_B", "", ["medkit", "medkit", "bandage", "bandage"], 1],
+	["Trauma Tech", "No gun. Two medkits and two dressings.", "", "", ["medkit", "medkit", "bandage", "bandage"], 1],
 	["Pharmacist", "PM and three stimulants to share.", "pm", "", ["stimulants", "stimulants", "stimulants", "bandage"], 1],
 	["Lifeguard", "S&W, flash and rescue supplies. Clear a path out.", "sw", "", ["medkit", "stimulants", "flash_grenade"], 1],
 	["Red Cross", "Masked medic with a PB and two dressings.", "pb", "", ["medkit", "bandage", "bandage", "gasmask"], 1],
 	["Supply Clerk", "Carry spare PM, Kedr and APS mags plus a medkit.", "tt", "", ["magazine_pm", "magazine_kedr", "magazine_aps", "medkit"], 1],
 	["Ammo Runner", "Kedr with extra ammo, plus Kiparis and PPS magazines.", "kedr", "", ["magazine_kiparis", "magazine_pps"], 3],
 	["Quartermaster", "Revolver and spare ammo for the Hunter, IZH and TOZ.", "revolver", "", ["magazine_hunter", "magazine_izh", "magazine_toz", "bandage"], 1],
-	["Stretcher Bearer", "Bat, two smokes and field medicine. Recover the wounded.", "bat", "", ["smoke_grenade", "smoke_grenade", "medkit", "stimulants"], 1],
+	["Stretcher Bearer", "PM, two smokes and field medicine.", "pm", "", ["smoke_grenade", "smoke_grenade", "medkit", "stimulants"], 1],
 	["Fire Marshal", "Masked shotgun medic with a smoke screen.", "toz", "", ["gasmask", "medkit", "smoke_grenade"], 1],
 	["Grenadier", "TT and one frag. Save it for a clear lane.", "tt", "", ["frag_grenade", "bandage"], 1],
 	["Firestarter", "Pocket revolver, fire and smoke. Cut off a route.", "snubnose", "", ["molotov", "smoke_grenade"], 1],
 	["Disruptor", "Two flashes and smoke. Blind the boss, then move.", "pm", "", ["flash_grenade", "flash_grenade", "smoke_grenade"], 1],
 	["Fog Machine", "PB with three smoke grenades. Conceal the whole team.", "pb", "", ["smoke_grenade", "smoke_grenade", "smoke_grenade"], 1],
-	["Gas Warden", "Mask, baton and two gas grenades. No gun.", "baton", "", ["gasmask", "tear_gas_grenade", "tear_gas_grenade"], 1],
-	["Firebug", "Two fire bottles and a knife. Block two approaches.", "knife_A", "", ["molotov", "molotov", "bandage"], 1],
+	["Gas Warden", "Mask and two gas grenades. No gun.", "", "", ["gasmask", "tear_gas_grenade", "tear_gas_grenade"], 1],
+	["Firebug", "TT and two fire bottles. Block two approaches.", "tt", "", ["molotov", "molotov", "bandage"], 1],
 	["Diversionist", "Make noise, flash the doorway and vanish in smoke.", "revolver", "", ["megaphone", "flash_grenade", "smoke_grenade"], 1],
 	["Tunnel Rat", "Double barrel and gas for tight spaces.", "toz", "", ["gasmask", "tear_gas_grenade"], 1],
-	["Flash Courier", "Two flashes, a bat and a stimulant. Rush in after the pop.", "bat", "", ["flash_grenade", "flash_grenade", "stimulants"], 1],
-	["Demolition Crew", "Hammer, charge and detonator. Bring your own smoke cover.", "hammer_B", "", ["explosive_charge", "detonator", "smoke_grenade"], 1],
+	["Flash Courier", "Snubnose, two flashes and a stimulant.", "snubnose", "", ["flash_grenade", "flash_grenade", "stimulants"], 1],
+	["Demolition Crew", "PM, charge, detonator and smoke.", "pm", "", ["explosive_charge", "detonator", "smoke_grenade"], 1],
 	["Shield Medic", "PM, shield and a medkit. Cover one teammate.", "pm", "", ["shield_bzt", "medkit"], 1],
 	["Vanguard", "Shield and TT. Flash the entry before advancing.", "tt", "", ["shield_bzt", "flash_grenade"], 1],
-	["Gladiator", "Bayonet, shield and a sprint dose. Fight up close.", "bayonet", "", ["shield_bzt", "stimulants", "bandage"], 1],
+	["Gladiator", "S&W, shield and a sprint dose.", "sw", "", ["shield_bzt", "stimulants", "bandage"], 1],
 	["Wall", "Masked shield bearer with an S&W. Hold through gas.", "sw", "", ["shield_bzt", "gasmask"], 1],
 	["Escort", "PB and shield. Walk a teammate through the smoke.", "pb", "", ["shield_bzt", "smoke_grenade"], 1],
-	["Foreman", "Three planks and a hammer. Barricade a fallback position.", "hammer_A", "", ["plank", "plank", "plank", "bandage"], 1],
+	["Foreman", "Nailgun, three planks and a bandage.", "nailgun", "", ["plank", "plank", "plank", "bandage"], 1],
 	["Boarding Crew", "Nailgun, planks and a flash to buy building time.", "nailgun", "", ["plank", "plank", "flash_grenade"], 2],
-	["Caretaker", "Pistol, hammer and plank. Keep a medkit at the barricade.", "pm", "hammer_B", ["plank", "medkit"], 1],
-	["Gatekeeper", "Shotgun, hammer and a plank. Defend a single entrance.", "toz", "hammer_A", ["plank", "bandage"], 1],
+	["Caretaker", "PM, plank and medkit. Guard the barricade.", "pm", "", ["plank", "medkit"], 1],
+	["Gatekeeper", "Shotgun and a plank. Defend a single entrance.", "toz", "", ["plank", "bandage"], 1],
 	["Site Guard", "Pocket revolver, nailgun and a plank. Build under smoke.", "snubnose", "nailgun", ["plank", "smoke_grenade"], 1],
-	["Wrecker", "Sledgehammer with two doses. Close the gap quickly.", "kuvalda", "", ["stimulants", "stimulants", "bandage"], 1],
-	["Fencer", "Two blades and a flash. Never stop moving.", "bayonet", "knife_B", ["flash_grenade", "stimulants"], 1],
-	["Pit Fighter", "Bat, broken bottle and a medkit. No ammunition needed.", "bat", "broken_bottle", ["medkit", "stimulants"], 1],
-	["Machinist", "Drill and hammer. Disappear into smoke before closing in.", "drill", "hammer_A", ["smoke_grenade", "bandage"], 1],
-	["Woodcutter", "A standard saw and a stimulant. No boss fuel refill.", "circular_saw", "", ["stimulants", "bandage"], 1],
+	["Wrecker", "Double barrel and two doses for a fast push.", "toz", "", ["stimulants", "stimulants", "bandage"], 1],
+	["Fencer", "TT, flash and stimulant. Keep moving.", "tt", "", ["flash_grenade", "stimulants"], 1],
+	["Pit Fighter", "S&W, medkit and stimulant.", "sw", "", ["medkit", "stimulants"], 1],
+	["Machinist", "Nailgun, smoke and a bandage.", "nailgun", "", ["smoke_grenade", "bandage"], 1],
+	["Woodcutter", "Revolver and a stimulant. No saw.", "revolver", "", ["stimulants", "bandage"], 1],
 	["Street Racer", "Snub, two sprint doses and a quick smoke escape.", "snubnose", "", ["stimulants", "stimulants", "smoke_grenade"], 1],
-	["Back Alley", "Blade and broken glass. Use smoke and flash to disappear.", "knife_A", "broken_bottle", ["smoke_grenade", "flash_grenade"], 1],
-	["Bailiff", "Baton first, TT as backup. Carry one sprint dose.", "baton", "tt", ["stimulants", "bandage"], 1],
-	["Heavy Hitter", "Sledgehammer and gas mask. Chase them out of cover.", "kuvalda", "", ["gasmask", "tear_gas_grenade"], 1],
-	["Sprinter", "Travel light with a knife, three doses and smoke.", "knife_B", "", ["stimulants", "stimulants", "stimulants", "smoke_grenade"], 1],
+	["Back Alley", "PB, smoke and flash. Disappear fast.", "pb", "", ["smoke_grenade", "flash_grenade"], 1],
+	["Bailiff", "TT with a stimulant and a bandage.", "tt", "", ["stimulants", "bandage"], 1],
+	["Heavy Hitter", "Pump shotgun, gas mask and tear gas.", "izh", "", ["gasmask", "tear_gas_grenade"], 1],
+	["Sprinter", "PB, three doses and smoke.", "pb", "", ["stimulants", "stimulants", "stimulants", "smoke_grenade"], 1],
 	["War Reporter", "Film the fight, announce it, then draw your revolver.", "revolver", "", ["camera", "megaphone"], 1],
-	["Party Crasher", "Bat, two beers and a flash. Make an entrance.", "bat", "", ["beer", "beer", "flash_grenade"], 1],
+	["Party Crasher", "Snubnose, two beers and a flash.", "snubnose", "", ["beer", "beer", "flash_grenade"], 1],
 	["Paparazzi", "A camera, a snub and two much brighter flashes.", "snubnose", "", ["camera", "flash_grenade", "flash_grenade"], 1],
-	["Bartender", "S&W, two beers and broken glass for last orders.", "sw", "broken_bottle", ["beer", "beer", "bandage"], 1],
-	["Town Crier", "Shield, baton and a megaphone. Be the obvious target.", "baton", "", ["megaphone", "shield_bzt"], 1],
-	["Twin Fangs", "Twin knives, a mask and smoke. Vanish at close range.", "knife_A", "knife_B", ["gasmask", "smoke_grenade", "stimulants"], 1],
+	["Bartender", "S&W, two beers and a bandage.", "sw", "", ["beer", "beer", "bandage"], 1],
+	["Town Crier", "PM, shield and megaphone. Be the obvious target.", "pm", "", ["megaphone", "shield_bzt"], 1],
+	["Twin Fangs", "Two pistols, a mask, smoke and a dose.", "pm", "pb", ["gasmask", "smoke_grenade", "stimulants"], 1],
 	["Magician", "A revolver, two smoke screens and a disappearing act.", "revolver", "", ["smoke_grenade", "smoke_grenade", "flash_grenade"], 1],
-	["Office Hero", "Screwdriver and hammer. Rescue a coworker with a flash.", "screwdriver_A", "hammer_B", ["medkit", "flash_grenade"], 1],
+	["Office Hero", "Snubnose, medkit and flash. Rescue a coworker.", "snubnose", "", ["medkit", "flash_grenade"], 1],
 	["Cowboy", "Two different revolvers and two dressings. No smoke.", "sw", "snubnose", ["bandage", "bandage"], 1],
 	["Last Witness", "Hunting rifle, camera and a megaphone. Watch the rooftops.", "hunter", "", ["camera", "megaphone"], 1],
+	["Lag Detector", "Ping is fine. The boss is not. Get range every 8s.", "snubnose", "", ["camera", "smoke_grenade"], 1],
+	["Accountant", "Audit boss HP and shield every 8s. No refunds.", "pm", "", ["camera", "bandage"], 1],
+	["Angry Landlord", "Rent is due. Knock with the pump shotgun.", "izh", "", ["megaphone", "plank", "bandage"], 1],
+	["Budget Ninja", "An APS and the entire smoke budget.", "aps", "", ["smoke_grenade", "smoke_grenade", "smoke_grenade"], 1],
+	["Dental Plan", "S&W first. Ask about dental insurance later.", "sw", "", ["medkit", "bandage"], 1],
+	["Wedding Guest", "Two beers, a camera and a shotgun. Catch the bouquet.", "toz", "", ["beer", "beer", "camera"], 1],
+	["Tech Support", "Have you tried turning the boss off and on again?", "pm", "", ["flash_grenade", "smoke_grenade", "bandage"], 1],
+	["Door Salesman", "Three planks. One nailgun. Build your own customer.", "nailgun", "", ["plank", "plank", "plank"], 1],
+	["Mall Cop", "Shield and megaphone. A tiny gun for serious meetings.", "snubnose", "", ["shield_bzt", "megaphone", "bandage"], 1],
+	["Speed Demons Anonymous", "Four stimulants. One snubnose. Zero meetings attended.", "snubnose", "", ["stimulants", "stimulants", "stimulants", "stimulants"], 1],
+	["Family Doctor", "One shotgun. Three second opinions.", "izh", "", ["medkit", "medkit", "medkit"], 1],
+	["Street DJ", "Two flashes and a megaphone. No requests.", "tt", "", ["megaphone", "flash_grenade", "flash_grenade"], 1],
+	["Intern", "Bring the entire first aid cabinet. Forget the weapon.", "", "", ["medkit", "medkit", "stimulants", "bandage"], 1],
+	["Birthday Clown", "Blow out the candles from a safe distance.", "revolver", "", ["molotov", "beer", "camera"], 1],
+	["Pest Control", "Mask, two gas grenades and a very small automatic.", "kiparis", "", ["gasmask", "tear_gas_grenade", "tear_gas_grenade"], 1],
+	["Grandpa", "The rifle is older than you. So is the beer.", "hunter", "", ["beer", "bandage"], 1],
+	["Unpaid Actor", "Film the stunt. Do not forget the detonator.", "pb", "", ["camera", "explosive_charge", "detonator"], 1],
+	["Fitness Coach", "Revolver, two stimulants and a motivational megaphone.", "revolver", "", ["megaphone", "stimulants", "stimulants"], 1],
+	["Night Shift", "Kedr, gas mask, beer and a very short break.", "kedr", "", ["gasmask", "beer", "smoke_grenade"], 1],
+	["Kitchen Disaster", "Two fire bottles. One medkit. The math is bad.", "tt", "", ["molotov", "molotov", "smoke_grenade", "medkit"], 1],
+	["Pogo Pirate", "One leg. Hop forward while moving every 5s.", "toz", "", ["bandage", "stimulants", "smoke_grenade"], 1],
+	["Jack in the Box", "Crouch for 1s, then stand to launch. Cooldown: 7s.", "kedr", "", ["gasmask", "flash_grenade"], 1],
+	["Narcoleptic", "Stay still for 6s and fall asleep for 1.2s. Keep moving.", "pps", "", ["medkit", "stimulants", "smoke_grenade"], 1],
+	["Butterfingers", "First time below 60 blood: drop what you are holding.", "tt", "", ["stimulants", "medkit", "bandage"], 1],
+	["Panic Spring", "A boss inside 6 m makes you bounce away. Cooldown: 12s.", "snubnose", "", ["smoke_grenade", "smoke_grenade", "bandage"], 1],
+	["Boss Magnet", "Get pulled toward the boss from 4 to 10 m away. Every 14s.", "izh", "", ["shield_bzt", "bandage"], 1],
+	["Bad Brakes", "Run for 1s, stop suddenly and keep sliding.", "pm", "", ["stimulants", "stimulants", "smoke_grenade"], 1],
+	["Human Airbag", "Drop fast and get an upward kick. Not a parachute.", "pb", "", ["gasmask", "medkit", "smoke_grenade"], 1],
+	["Loose Pockets", "Lose 5 blood in one tick and spill a bandage. Three spills.", "nailgun", "", ["bandage", "bandage", "stimulants"], 1],
+	["Squat Doctor", "Three squats trigger a medkit pulse if wounded. Three uses.", "tt", "", ["medkit", "medkit", "gasmask"], 1],
+	["Hiccups", "Every 11s a hiccup sends you up and sideways.", "sw", "", ["beer", "smoke_grenade", "bandage"], 1],
+	["Crouch Rocket", "Charge for 2s crouched. Stand and run to dash.", "aps", "", ["stimulants", "gasmask", "smoke_grenade"], 1],
+	["Drama Queen", "First time the boss gets within 5 m: faint, then flee.", "revolver", "", ["camera", "medkit", "bandage"], 1],
+	["Organ Donor", "Leave a medkit and a stimulant for the team on death.", "pm", "", ["medkit", "medkit", "camera"], 1],
+	["Smoke Will", "Your last breath sets off a smoke grenade.", "kiparis", "", ["smoke_grenade", "gasmask", "medkit"], 1],
+	["Marathon Man", "Run 35 m to drop a stimulant. Two prizes per life.", "pb", "", ["camera", "stimulants", "flash_grenade"], 1],
+	["Double Propane", "Two propane tanks, one in each hand at round start. No gun.", "", "", [], 0],
 ]
 const HEADLINES = [
 	"UNHINGED LUNATIC ON THE LOOSE, REMAIN INDOORS.",
@@ -230,6 +291,15 @@ const FILLER = [
 ]
 const JOKE_CHANCE = 0.2   # chance per round that a joke photo and headline make the front page
 const HEAD_JOKE = {
+	"chaos_hop": ["Local Pirate Wins High Jump, Still Looking For His Other Shoe"],
+	"chaos_jack": ["Man Stands Up Too Quickly, Reports Meeting Ceiling"],
+	"chaos_nap": ["Hunter Takes Power Nap During Armed Pursuit"],
+	"chaos_drop": ["Hands File For Early Retirement"],
+	"chaos_panic": ["Local Athlete Breaks Record For Running Backwards"],
+	"chaos_slide": ["Brakes Recalled After Hunter Passes Own Destination"],
+	"chaos_faint": ["Critics Praise Performance, Question Timing"],
+	"chaos_hiccup": ["One Hiccup Moves Man To Next Postcode"],
+	"chaos_rocket": ["Witnesses Report Human Cannonball, No Cannon Found"],
 	"hobo": ["Man Challenges Gravity, Gravity Wins, Man Continues Drinking", "Hobo Declared Mayor Of Everything He Is Leaning On", "Beer Industry Thanks Hobo For His Service", "Local Man Enjoys Beverage While City Burns", "Man Drinks Through Armed Siege, Declares It A Good Vintage", "Hobo Finds Courage In Bottom Of Bottle, Then Another Bottle", "Residents Shocked: Only One Man Was Having A Good Time"],
 	"kamikaze": ["Man Mistakes Bag For Pillow, Pillow Responds", "Suitcase Full Of Surprises, Surprise Is Fire", "Bag Man Achieves Lifelong Dream Of Going Out With A Bang", "Man Opens Bag, Immediately Regrets It", "Bag Contents Not As Advertised", "Courier Delivers Package, Package Delivers Back", "Witnesses: \"He Looked Very Proud, Then Not At All\""],
 	"gambler": ["Giant Bets Everything On Red, Lands On Wednesday", "Casino Bans Armoured Man For Excessive Luck, Then Insufficient Luck", "Juggernaut Takes A Gamble, House Wins", "Armoured Maniac Rolls The Dice, Rolls A One", "Lucky Day Ends In Tears For Gambling Giant"],
@@ -303,8 +373,9 @@ const HEAD_MUTUAL = [
 	"Everyone Lost, Authorities Confused",
 	"Nobody Wins, Everyone Writes A Strongly Worded Letter",
 ]
-const LAST_STAND_GUNS = ["pps", "suchka", "kedr"]
+const LAST_STAND_GUNS = ["pps", "kedr"]
 const LOOT_GUNS = ["kedr", "kiparis", "pps", "suchka", "akms", "aks", "devyatka", "bubenka", "toz", "izh", "revolver", "tt", "aps", "sw", "pb"]  # anything but the Groza (launcher) and explosives
+const HUNTER_LOOT_GUNS = ["kedr", "kiparis", "pps", "bubenka", "toz", "izh", "revolver", "tt", "aps", "sw", "pb"]
 const LOOT_HEALS = ["bandage", "bandage", "bandage", "medkit", "stimulants"]
 const LOOT_COUNT = 2          # weapons on the ground
 const LOOT_HEAL_PILES = 4     # piles of two healing items
@@ -563,6 +634,45 @@ func _loadout(kit: Array, is_jugg: bool) -> Dictionary:
 	var spare: int = 10 if is_jugg else (int(kit[5]) if kit.size() > 5 else SURVIVOR_SPARE)  # a survivor kit may list its own spare mags
 	return {0: [kit[2], kit[3]], 1: _magazines(kit[2], spare),
 		2: _magazines(kit[3], 4 if is_jugg else SURVIVOR_SPARE_SIDE), 3: kit[4].duplicate()}
+
+
+# Stock loadout slot 0 stows both tanks on the belt. Slot -1 picks a free hand.
+# Only ask for the second tank after the first attachment is visible on the host.
+var propane_issued := {}
+var propane_round := 0
+
+func _propane_issue(h: Human) -> void:
+	if not Network.is_host or game_ended or not is_instance_valid(gm) or gm.current_phase != PH.INGAME:
+		return
+	if not is_instance_valid(h) or not h.alive or h.team != HUNTER or h.id <= 0 or _is_jugg(h.id):
+		return
+	if propane_issued.has(h.id) or _kit_name(h) != "Double Propane":
+		return
+	if not is_instance_valid(h.armL_manager) or not is_instance_valid(h.armR_manager):
+		return
+	if h.armL_manager.attached_item or h.armR_manager.attached_item:
+		return
+	var epoch := propane_round
+	var owner_id: int = h.id
+	propane_issued[owner_id] = true
+	Globals.spawn_and_equip_object("propane_tank", owner_id, h.get_path(), -1)
+	for step in 31:
+		if step > 0:
+			await get_tree().create_timer(0.1).timeout
+		if epoch != propane_round or not Network.is_host or game_ended or not is_instance_valid(gm) or gm.current_phase != PH.INGAME:
+			return
+		if not is_instance_valid(h) or not h.is_inside_tree() or not h.alive or h.id != owner_id or h.team != HUNTER or _is_jugg(owner_id):
+			return
+		var left = h.armL_manager.attached_item
+		var right = h.armR_manager.attached_item
+		if left and right:
+			return
+		var first = left if left else right
+		if first:
+			if first.id == "propane_tank" and _kit_name(h) == "Double Propane":
+				Globals.spawn_and_equip_object("propane_tank", owner_id, h.get_path(), -1)
+			return
+	_log("Double Propane: first hand not confirmed for %s" % owner_id)
 
 
 func _give(human: Human, item_id: String) -> void:
@@ -1003,6 +1113,8 @@ func _start_round() -> void:
 		if human.alive and human.team == HUNTER and human.id != 0:
 			started_hunters += 1
 	_begin_hp()
+	for participant in Globals.get_all_humans():
+		_propane_issue(participant)
 	comeback_done = false
 	round_clock = 0.0
 	jugg_kills = 0
@@ -1047,7 +1159,7 @@ func _start_round() -> void:
 	var kit: Array = JUGG_KITS[jugg_kit]
 	if jugg_kit == TWINS_KIT and twin_id >= 0:
 		_news_text("THE TWINS: %s AND %s" % [_name_of(jugg_id).to_upper(), _name_of(twin_id).to_upper()])
-		Globals.send_system_message(0, "THE TWINS: %s and %s" % [_name_of(jugg_id), _name_of(twin_id)])
+		Globals.send_system_message(0, "THE TWINS: %s (%d HP) and %s (%d HP)" % [_name_of(jugg_id), hp_limit, _name_of(twin_id), SECOND_TWIN_HP])
 	else:
 		_news_text("THE JUGGERNAUT IS %s" % kit[0].to_upper())
 		Globals.send_system_message(0, "THE JUGGERNAUT: %s" % kit[0])
@@ -1102,7 +1214,9 @@ func _finish_hit(h: Human) -> void:
 		return
 	var hit: Dictionary = observed_hits[key]
 	observed_hits.erase(key)
-	boss_scores[hit.id].damage += maxf(0.0, hit.before - clampf(h.blood, 0.0, 100.0))
+	var lost := maxf(0.0, hit.before - clampf(h.blood, 0.0, 100.0))
+	boss_scores[hit.id].damage += lost
+	_party_drain(hit.id, lost)
 
 
 func _score_death(h: Human) -> void:
@@ -1117,6 +1231,7 @@ func _score_death(h: Human) -> void:
 	if boss_scores.has(killer):
 		scored_victims[h.get_instance_id()] = true
 		boss_scores[killer].kills += 1
+		_party_kill(killer)
 
 var score_sequence := 0
 
@@ -1455,6 +1570,7 @@ func _on_human_killed(human: Human) -> void:
 		return
 	if not game_ended:
 		_score_death(human)
+		_quirk_last(human)
 	_boss_died(human)
 	var victim: String = _name_of(human.id)
 	if human.id != jugg_id and human.team == HUNTER:
@@ -1593,12 +1709,16 @@ func _physics_process(delta: float) -> void:
 	_hobo(delta)
 	_bulwark_doors(delta)
 	_amputee(delta)
+	_tick_quirks(delta)
 	_trapper(delta)
 	_tick_hp(delta)
 	_tick_intel(delta)
 	_live_join(delta)
 	var twin = Globals.get_human_by_id(twin_id) if twin_id >= 0 else null
 	if twin and twin.alive:
+		# A converted survivor can finish spawning after _begin_hp. Never refill a registered Twin.
+		if jugg_kit == TWINS_KIT and twin.team == JUGG and not boss_hp.has(twin_id):
+			_register_boss(twin)
 		_twin_gear(delta, twin)
 		_fireproof(delta, twin)
 	var jugg = Globals.get_human_by_id(jugg_id) if jugg_id >= 0 else null
@@ -1662,7 +1782,7 @@ func _news(delta: float) -> void:
 
 const SAVE_PATH = "user://juggernaut_mod.cfg"
 const TWEAKS := [
-	{"key": "boss_hp", "title": "Boss HP", "tip": "One continuous health pool per Juggernaut. Applies next round.",
+	{"key": "boss_hp", "title": "Boss HP", "tip": "Primary boss HP next round. The second Twin always has 200 HP.",
 		"values": [1000, 1250, 1500, 2000], "shows": ["1000 HP", "1250 HP", "1500 HP", "2000 HP"], "later": true},
 	{"key": "impact", "title": "Hit shake", "tip": "Extra camera movement for the hit boss only. No physical push. Does not change vanilla explosions.",
 		"values": [0.0, 0.7, 1.0, 1.4], "shows": ["Off", "Light", "Normal", "Strong"], "later": false},
@@ -1787,7 +1907,11 @@ func _check_kits() -> void:
 	var expect := {0: "Lumberjack", 1: "Bulwark", 2: "Fumigator", 3: "Butcher", 4: "Marksman", 5: "Pyromaniac",
 			6: "Surgeon", 7: "Spartan", 8: "Gravedigger", 9: "Demolisher", 10: "Terminator", 11: "Gambler", 12: "Twins", 13: "Executioner",
 			RAM_KIT: "Ram", SENTINEL_KIT: "Sentinel", PHOENIX_KIT: "Phoenix", MENDER_KIT: "Mender",
-			SAPPER_KIT: "Sapper", WRAITH_KIT: "Wraith", HOUND_KIT: "Hound", COLLECTOR_KIT: "Collector"}
+			SAPPER_KIT: "Sapper", WRAITH_KIT: "Wraith", HOUND_KIT: "Hound", COLLECTOR_KIT: "Collector",
+			VAMP_KIT: "Vampire", SMOKE_ART_KIT: "Smoke Artist", PUB_KIT: "Pub Owner",
+			PINATA_KIT: "Pinata", REWIND_KIT: "Rewinder", TRAFFIC_KIT: "Traffic Cop",
+			TAX_KIT: "Taxman", RAGE_KIT: "Berserker", SANTA_KIT: "Bad Santa",
+			INSPECT_KIT: "Inspector", COMBO_KIT: "Combo King", DJ_KIT: "DJ"}
 	for i in expect:
 		if i >= JUGG_KITS.size() or not String(JUGG_KITS[i][0]).contains(expect[i]):
 			push_error("[JuggernautMod] class %d should be the %s, check JUGG_KITS and the kit number constants" % [i, expect[i]])
@@ -1804,10 +1928,15 @@ func _check_kits() -> void:
 # Stock cash notifications begin fading at four seconds.
 const HP_REFRESH := 3.5
 var boss_hp := {}
+const SECOND_TWIN_HP := 200
 var hp_limit := 1000
 var intel_clock := 0.0
 
 func _reset_hp() -> void:
+	propane_round += 1
+	propane_issued.clear()
+	quirk_lives.clear()
+	quirk_clock = 0.0
 	if Network.get("juggernaut_damage") == _host_hit:
 		Network.set("juggernaut_damage", Callable())
 	boss_hp.clear()
@@ -1837,20 +1966,23 @@ func _begin_hp() -> void:
 			if gm.get_player_stat(id, "team") == HUNTER:
 				_record_hunter(id)
 	Network.set("juggernaut_damage", _host_hit)
-	_log("HOST HP: %d per boss, roles=%d" % [hp_limit, boss_hp.size()])
+	_log("HOST HP: primary=%d, second=%d, roles=%d" % [hp_limit, SECOND_TWIN_HP if jugg_kit == TWINS_KIT and twin_id > 0 else 0, boss_hp.size()])
 
 
 func _register_boss(h: Human) -> void:
+	var secondary := jugg_kit == TWINS_KIT and twin_id > 0 and h.id == twin_id and h.id != jugg_id
+	var cap := SECOND_TWIN_HP if secondary else hp_limit
 	var nick := _name_of(h.id).replace("\n"," ").replace("\r"," ").strip_edges().left(16)
 	boss_scores[h.id] = {"nick": nick, "damage":0.0, "kills":0, "seconds":-1}
-	boss_hp[h.id] = {"body": h, "hp": float(hp_limit), "blood": clampf(h.blood, 0.0, 100.0),
-			"last": hp_limit, "delay": 0.0, "refresh": 0.0, "display": 0, "warned": 100, "warning_delay": 0.0,
+	boss_hp[h.id] = {"body": h, "max_hp": cap, "hp": float(cap), "blood": clampf(h.blood, 0.0, 100.0),
+			"last": cap, "delay": 0.0, "refresh": 0.0, "display": 0, "warned": 100, "warning_delay": 0.0,
 			"cooldown": 0.0, "impact": 0.0, "duration": 0.0,
-			"quiet": 6.0, "reserve": 200.0, "shield": 0.0, "saved": false, "cycle": 0.0}
-	_hp_message(h.id, "JUGGERNAUT: %d HP. One life." % hp_limit)
+			"quiet": 6.0, "reserve": 200.0, "shield": 0.0, "saved": false, "cycle": 0.0,
+			"window": 0.0, "stage": 0, "chain": 0, "mark": -1.0, "budget": 300.0, "gift": ""}
+	_hp_message(h.id, "JUGGERNAUT: %d HP. One life." % cap)
 	var mode := _hp_mode(h.id)
 	if mode != 0:
-		_hp_display(h.id, boss_hp[h.id], hp_limit, mode)
+		_hp_display(h.id, boss_hp[h.id], cap, mode)
 
 
 func _hp_message(id: int, message: String) -> void:
@@ -1930,14 +2062,24 @@ func _spend_hp(state: Dictionary, damage: float) -> void:
 		WRAITH_KIT:
 			if state.cycle >= 12.0:
 				damage *= 0.5
-		COLLECTOR_KIT:
+		TRAFFIC_KIT:
+			if state.window > 0.0:
+				damage *= 0.5
+		RAGE_KIT:
+			if state.window > 0.0:
+				damage *= 0.6
+		INSPECT_KIT:
+			state.stage += 1
+			if state.stage % 5 == 0:
+				return
+		COLLECTOR_KIT, TAX_KIT, DJ_KIT:
 			var absorbed := minf(state.shield, damage)
 			state.shield -= absorbed
 			damage -= absorbed
 		PHOENIX_KIT:
 			if not state.saved and damage >= state.hp:
 				state.saved = true
-				state.hp = hp_limit * 0.15
+				state.hp = state.max_hp * 0.15
 				_hp_message(state.body.id, "PHOENIX: last stand! %d HP" % ceili(state.hp))
 				return
 	state.quiet = 0.0
@@ -1957,7 +2099,7 @@ func _finish_boss(h, state: Dictionary) -> void:
 		# The stock TDM kill handler expects a still-connected contributor.
 		while not h.death_contributors.is_empty() and not is_instance_valid(Globals.get_human_by_id(h.death_contributors[-1])):
 			h.death_contributors.pop_back()
-		_log("HOST HP: %s 0/%d, sending final kill" % [h.id, hp_limit])
+		_log("HOST HP: %s 0/%d, sending final kill" % [h.id, state.max_hp])
 		Network.send(0, h, "RPC_kill")
 
 
@@ -2004,13 +2146,14 @@ func _hp_mode(id: int) -> int:
 
 func _hp_display(id: int, state: Dictionary, hp: int, mode: int) -> void:
 	state.display = mode
+	var cap := int(state.max_hp)
 	if mode == 0:
-		_hp_message(id, "JUGGERNAUT HP: %d/%d" % [hp, hp_limit])
+		_hp_message(id, "JUGGERNAUT HP: %d/%d" % [hp, cap])
 		state.delay = 2.0
 		return
-	var label := "HP %d/%d" % [hp, hp_limit]
+	var label := "HP %d/%d" % [hp, cap]
 	if mode != 3:
-		var filled := clampi(roundi(6.0 * hp / hp_limit), 1, 6 if hp == hp_limit else 5)
+		var filled := clampi(roundi(6.0 * hp / cap), 1, 6 if hp == cap else 5)
 		label += " [" + "█".repeat(filled) + "░".repeat(6 - filled) + "]"
 	# The stock popup appends its currency suffix to the signed delta. Send
 	# the real cash balance unchanged. Never write into player_stats.
@@ -2026,7 +2169,7 @@ func _warn_hp(id: int, state: Dictionary, hp: int) -> void:
 	if mode == 0 or mode == 2 or not (gm is GamemodeManager) or not is_instance_valid(gm.context_menu):
 		return
 	# One warning per threshold per body. A big hit skips stale higher alerts.
-	var percent := 100.0 * hp / hp_limit
+	var percent := 100.0 * hp / float(state.max_hp)
 	var threshold := 10 if percent <= 10.0 else (25 if percent <= 25.0 else (50 if percent <= 50.0 else 100))
 	if threshold < state.warned and state.warning_delay <= 0.0:
 		state.warned = threshold
@@ -2034,6 +2177,139 @@ func _warn_hp(id: int, state: Dictionary, hp: int) -> void:
 		var text := "CRITICAL HP" if threshold == 10 else "LOW HP"
 		Network.send(id, gm.context_menu, "RPC_remote_add_announcement_to_queue", ["%s - %d%% OR LESS" % [text, threshold]])
 
+
+
+# Party effects live on the registered body. Timers end with the HP pool.
+const PARTY_BANNERS := {
+	"moon":"BLOOD MOON! THE VAMPIRE DRAINS 50% FOR SIX SECONDS.",
+	"smoke":"NOW YOU SEE HIM. SMOKE SCREEN AND FOUR SECONDS OF SPEED!",
+	"pub":"HAPPY HOUR! TWO FREE BEERS. CATCH THE OWNER IF YOU CAN.",
+	"pinata":"PINATA! FREE MEDICAL SUPPLIES AT THE BOSS. MIND THE BOSS.",
+	"record":"REWIND POINT SAVED. SIX SECONDS TO FINISH THE JOB!",
+	"rewind":"TIME SLIP! THE REWINDER RECOVERS UP TO 80 LOST HP.",
+	"red":"RED LIGHT! HALF DAMAGE FOR FOUR SECONDS.",
+	"green":"GREEN LIGHT! FULL DAMAGE AGAIN. HERE HE COMES!",
+	"rage":"BERSERKER RAGE! TEN SECONDS OF SPEED AND DAMAGE RESISTANCE.",
+	"candy":"SANTA DROPPED A MEDKIT. NO RECEIPT REQUIRED.",
+	"coal":"YOU GOT COAL. INHALE RESPONSIBLY.",
+	"sleigh":"SANTA FOUND THE SLEIGH. SIX SECONDS OF SPEED!",
+	"bass":"BASS DROP! 50 SHIELD AND SPEED FOR THREE SECONDS."
+}
+const PARTY_DROPS := {"pub":["beer","beer"], "pinata":["bandage","stimulants"], "candy":["medkit"]}
+
+
+func _party_drain(id: int, loss: float) -> void:
+	if jugg_kit not in [VAMP_KIT, TAX_KIT] or loss <= 0.0 or not boss_hp.has(id):
+		return
+	var st: Dictionary = boss_hp[id]
+	if st.hp <= 0.0 or not is_instance_valid(st.body) or not st.body.alive:
+		return
+	if jugg_kit == TAX_KIT:
+		st.shield = minf(100.0, st.shield + loss * 0.25)
+	else:
+		var before := float(st.hp)
+		_heal_hp(id, minf(st.budget, loss * (0.5 if st.window > 0.0 else 0.25)))
+		st.budget = maxf(0.0, float(st.budget) - (float(st.hp) - before))
+
+
+func _party_kill(id: int) -> void:
+	if jugg_kit != COMBO_KIT or not boss_hp.has(id):
+		return
+	var st: Dictionary = boss_hp[id]
+	if st.hp <= 0.0 or not is_instance_valid(st.body) or not st.body.alive:
+		return
+	st.chain = mini(3, st.chain + 1) if st.window > 0.0 else 1
+	st.window = 10.0
+	_heal_hp(id, 20.0 * st.chain)
+	if st.chain > 1:
+		boost_time = maxf(boost_time, 3.0)
+	_hp_message(id, "COMBO x%d | Next kill within 10 seconds!" % st.chain)
+
+
+func _party_step(st: Dictionary, delta: float) -> String:
+	if st.hp <= 0.0:
+		return ""
+	st.cycle += delta
+	var active := float(st.window) > 0.0
+	st.window = maxf(0.0, float(st.window) - delta)
+	match jugg_kit:
+		VAMP_KIT:
+			if st.cycle >= 24.0:
+				st.cycle = 0.0
+				st.window = 6.0
+				return "moon"
+		SMOKE_ART_KIT:
+			if st.cycle >= 18.0:
+				st.cycle = 0.0
+				boost_time = maxf(boost_time, 4.0)
+				return "smoke"
+		PUB_KIT:
+			if st.cycle >= 22.0:
+				st.cycle = 0.0
+				boost_time = maxf(boost_time, 5.0)
+				return "pub"
+		PINATA_KIT:
+			if st.stage < 3 and st.hp <= hp_limit * (0.75 - 0.25 * st.stage) and st.window <= 0.0:
+				st.stage += 1
+				st.window = 1.0
+				boost_time = maxf(boost_time, 3.0)
+				return "pinata"
+		REWIND_KIT:
+			if st.mark < 0.0 and st.cycle >= 12.0:
+				st.mark = st.hp
+				st.cycle = 0.0
+				return "record"
+			if st.mark >= 0.0 and st.cycle >= 6.0:
+				_heal_hp(st.body.id, clampf(st.mark - st.hp, 0.0, 80.0))
+				st.mark = -1.0
+				st.cycle = 0.0
+				return "rewind"
+		TRAFFIC_KIT:
+			if active and st.window <= 0.0:
+				boost_time = maxf(boost_time, 4.0)
+				st.cycle = 0.0
+				return "green"
+			if st.cycle >= 8.0 and not active:
+				st.window = 4.0
+				return "red"
+		RAGE_KIT:
+			if not st.saved and st.hp <= hp_limit * 0.3:
+				st.saved = true
+				st.window = 10.0
+				boost_time = maxf(boost_time, 10.0)
+				return "rage"
+		SANTA_KIT:
+			if st.cycle >= 20.0:
+				st.cycle = 0.0
+				var gifts := ["candy", "coal", "sleigh"]
+				gifts.erase(st.gift)
+				st.gift = gifts.pick_random()
+				if st.gift == "sleigh":
+					boost_time = maxf(boost_time, 6.0)
+				return st.gift
+		DJ_KIT:
+			if active and st.window <= 0.0:
+				st.shield = 0.0
+			if st.cycle >= 12.0:
+				st.cycle = 0.0
+				st.window = 3.0
+				st.shield = 50.0
+				boost_time = maxf(boost_time, 3.0)
+				return "bass"
+	return ""
+
+
+func _party_event(h: Human, event: String) -> void:
+	if not is_instance_valid(h.hips) or not h.hips.is_inside_tree():
+		return
+	_news_text(PARTY_BANNERS[event])
+	var pos: Vector3 = h.hips.global_position + Vector3.UP * 0.55
+	if event in ["smoke", "coal"]:
+		_live_grenade("smoke_grenade", pos, h.player)
+	elif PARTY_DROPS.has(event):
+		var items: Array = PARTY_DROPS[event]
+		for i in items.size():
+			Globals.spawn_object(items[i], Network.steam_id, pos + Vector3(0.45 if i else -0.45, 0.0, 0.0))
 
 
 func _tick_hp(delta: float) -> void:
@@ -2069,9 +2345,13 @@ func _tick_hp(delta: float) -> void:
 				var before: float = state.hp
 				_heal_hp(id, amount)
 				state.reserve -= state.hp - before
+		if jugg_kit >= VAMP_KIT:
+			var event := _party_step(state, delta)
+			if not event.is_empty():
+				_party_event(h, event)
 		_impact_tick(state, delta)
 		state.warning_delay = maxf(0.0, state.warning_delay - delta)
-		if state.warning_delay <= 0.0 and state.hp <= hp_limit * 0.5 and state.warned > 10:
+		if state.warning_delay <= 0.0 and state.hp <= state.max_hp * 0.5 and state.warned > 10:
 			_warn_hp(id, state, ceili(state.hp))
 		state.delay = maxf(0.0, state.delay - delta)
 		var hp := ceili(state.hp)
@@ -2094,15 +2374,17 @@ func _hound_ping(distance: float) -> String:
 	return "HOUND: nearest hunter %d m" % roundi(distance)
 
 
-const INTEL_ROLES := ["Tracker", "Analyst", "Watchman", "Spotter", "Lookout", "Profiler"]
+const INTEL_ROLES := ["Tracker", "Analyst", "Watchman", "Spotter", "Lookout", "Profiler", "Lag Detector", "Accountant"]
 
 func _intel_text(role: String, distance: float, state: Dictionary, elevation := 0.0) -> String:
 	match role:
+		"Lag Detector": return "NOT LAG: boss %d m away" % roundi(distance)
+		"Accountant": return "BALANCE: %d HP + %d shield" % [ceili(state.hp), ceili(state.shield)]
 		"Watchman":
 			return "WATCHMAN: boss within 18 m!" if distance <= 18.0 else ""
 		"Spotter":
 			if distance <= 25.0:
-				return "SPOTTER: %d m, %d%% HP" % [roundi(distance), ceili(100.0 * state.hp / hp_limit)]
+				return "SPOTTER: %d m, %d%% HP" % [roundi(distance), ceili(100.0 * state.hp / float(state.get("max_hp", hp_limit)))]
 		"Lookout":
 			if absf(elevation) < 2.0:
 				return "LOOKOUT: boss at your height"
@@ -2112,7 +2394,7 @@ func _intel_text(role: String, distance: float, state: Dictionary, elevation := 
 			var helmet := "on" if is_instance_valid(head) and head.armor > 0.0 else "off"
 			return "PROFILER: helmet %s, shield %d" % [helmet, ceili(state.shield)]
 		"Tracker": return "TRACKER: nearest boss %d m" % roundi(distance)
-		"Analyst": return "ANALYST: nearest boss %d%% HP" % ceili(100.0 * state.hp / hp_limit)
+		"Analyst": return "ANALYST: nearest boss %d%% HP" % ceili(100.0 * state.hp / float(state.get("max_hp", hp_limit)))
 	return ""
 
 
@@ -2160,7 +2442,7 @@ func _heal_hp(id: int, amount: float) -> void:
 		return
 	var state: Dictionary = boss_hp[id]
 	if state.hp > 0.0 and is_instance_valid(state.body) and state.body.alive:
-		state.hp = minf(float(hp_limit), state.hp + amount)
+		state.hp = minf(float(state.max_hp), state.hp + amount)
 
 
 func _boss_died(h: Human) -> void:
@@ -2170,7 +2452,7 @@ func _boss_died(h: Human) -> void:
 	if state.body != h:
 		return
 	if state.hp > 0.0:
-		_log("NATIVE DEATH: %s had %.2f/%d host HP, blood %.2f, head disabled=%s" % [h.id, state.hp, hp_limit, h.blood, h.head.disabled])
+		_log("NATIVE DEATH: %s had %.2f/%d host HP, blood %.2f, head disabled=%s" % [h.id, state.hp, state.max_hp, h.blood, h.head.disabled])
 	state.hp = 0.0
 
 
@@ -2194,7 +2476,7 @@ func _speed(delta: float, jugg) -> void:
 	var vel: Vector3 = (pos - last_pos) / dt
 	last_pos = pos
 	vel.y = 0.0
-	var fraction := float(boss_hp[jugg.id].hp) / hp_limit if boss_hp.has(jugg.id) else 1.0
+	var fraction := float(boss_hp[jugg.id].hp) / float(boss_hp[jugg.id].max_hp) if boss_hp.has(jugg.id) else 1.0
 	var rage := clampf((0.7 - fraction) / 0.7, 0.0, 1.0)
 	var strength: float = rage * 0.5
 	if SPEED_KITS.has(jugg_kit):
@@ -2238,6 +2520,260 @@ func _run_gimmick(jugg) -> void:
 			Globals.spawn_object("tear_gas_propagule", 1, jugg.hips.global_position + Vector3(0.0, 0.3, 0.0))
 		"gamble":
 			_gamble(jugg)
+
+
+# Hunter Chaos: no global status edits. Decisions are per body, not per Steam ID.
+const QUIRK_FIRST := 120
+const QUIRK_COUNT := 16
+const QUIRK_DROPS := {"donor":["medkit","stimulants"], "spill":["bandage"], "prize":["stimulants"]}
+const QUIRK_PHOTOS := ["hop", "jack", "nap", "drop", "panic", "slide", "faint", "hiccup", "rocket"]
+var quirk_clock := 0.0
+var quirk_lives := {}
+
+
+func _quirk_new(role: String, blood: float) -> Dictionary:
+	return {"role":role, "used":0, "dead":false, "last":blood, "timer":0.0,
+			"ready":0.0, "charge":0.0, "push":Vector3.ZERO, "dir":Vector3.ZERO, "count":0}
+
+
+func _quirk_life(h: Human, role: String) -> Dictionary:
+	var key := h.get_instance_id()
+	if not quirk_lives.has(key):
+		quirk_lives[key] = _quirk_new(role, h.blood)
+	return quirk_lives[key]
+
+
+func _quirk_role(h: Human) -> String:
+	if h.id <= 0 or h.team != HUNTER or _is_zombie(h):
+		return ""
+	var slot := int(gm.get_player_stat(h.id, "kit_index"))
+	if slot < 0 or slot >= hunter_offer.size():
+		return ""
+	var idx := int(hunter_offer[slot])
+	if idx < QUIRK_FIRST or idx >= QUIRK_FIRST + QUIRK_COUNT:
+		return ""
+	return HUNTER_KITS[idx][0]
+
+
+func _quirk_step(s: Dictionary, dt: float, vel: Vector3, pose: int, blood: float, toward: Vector3) -> String:
+	if s.dead or blood <= 0.0:
+		return ""
+	var lost := float(s.last) - blood
+	s.last = blood
+	s.ready = maxf(0.0, float(s.ready) - dt)
+	s.timer = maxf(0.0, float(s.timer) - dt)
+	s.push = Vector3.ZERO
+	var walking := pose == Human.STATE.STANDING
+	var low := pose == Human.STATE.CROUCHING
+	var flat := Vector3(vel.x, 0.0, vel.z)
+	var speed := flat.length()
+	var moving := walking and speed > 0.6 and speed < 9.0
+	var distance := toward.length()
+	var dir := Vector3(toward.x, 0.0, toward.z).normalized()
+	match s.role:
+		"Pogo Pirate":
+			if s.used == 0:
+				s.used = 1
+				s.ready = 5.0
+				return "leg"
+			if moving and s.ready <= 0.0:
+				s.ready = 5.0
+				s.push = flat.normalized() * 2.0 + Vector3.UP * 2.6
+				return "hop"
+		"Jack in the Box", "Squat Doctor", "Crouch Rocket":
+			if s.ready > 0.0:
+				return ""
+			if low:
+				s.charge += dt
+				return ""
+			var held := float(s.charge)
+			s.charge = 0.0
+			if not walking:
+				s.timer = 0.0
+				return ""
+			if s.role == "Jack in the Box" and held >= 1.0:
+				s.push = Vector3.UP * 4.8
+				s.ready = 7.0
+				return "jack"
+			if s.role == "Crouch Rocket":
+				if held >= 2.0:
+					s.timer = 1.0
+				if moving and s.timer > 0.0:
+					s.push = flat.normalized() * 4.2
+					s.timer = 0.0
+					s.ready = 9.0
+					return "rocket"
+			if s.role == "Squat Doctor" and held >= 0.2 and blood < 100.0 and s.used < 3:
+				s.count += 1
+				if s.count >= 3:
+					s.count = 0
+					s.used += 1
+					s.ready = 6.0
+					return "heal"
+		"Narcoleptic":
+			s.charge = s.charge + dt if (walking or low) and speed < 0.3 and s.ready <= 0.0 else 0.0
+			if s.charge >= 6.0:
+				s.charge = 0.0
+				s.ready = 8.0
+				return "nap"
+		"Butterfingers":
+			if blood < 60.0 and s.used == 0:
+				s.used = 1
+				return "drop"
+		"Panic Spring", "Boss Magnet", "Drama Queen":
+			if s.role == "Drama Queen" and s.used == 1 and s.timer <= 0.0 and walking:
+				s.used = 2
+				s.push = s.dir * 3.4
+				return "escape"
+			if not walking or s.ready > 0.0 or dir.is_zero_approx():
+				return ""
+			if s.role == "Panic Spring" and distance <= 6.0:
+				s.ready = 12.0
+				s.push = -dir * 3.8 + Vector3.UP * 1.5
+				return "panic"
+			if s.role == "Boss Magnet" and distance >= 4.0 and distance <= 10.0:
+				s.ready = 14.0
+				s.push = dir * 3.0
+				return "magnet"
+			if s.role == "Drama Queen" and s.used == 0 and distance <= 5.0:
+				s.used = 1
+				s.dir = -dir
+				s.timer = 1.1
+				return "faint"
+		"Bad Brakes":
+			if moving and speed >= 3.0 and s.ready <= 0.0:
+				s.charge += dt
+				s.dir = flat.normalized()
+			else:
+				var slip := walking and speed < 0.9 and float(s.charge) >= 1.0
+				s.charge = 0.0
+				if slip:
+					s.ready = 6.0
+					s.push = s.dir * 3.3
+					return "slide"
+		"Human Airbag":
+			if pose == Human.STATE.FALLING and vel.y < -6.0 and vel.y > -35.0 and s.ready <= 0.0:
+				s.ready = 8.0
+				s.push = Vector3.UP * 4.0
+				return "airbag"
+		"Loose Pockets":
+			if lost >= 5.0 and s.used < 3 and s.ready <= 0.0:
+				s.used += 1
+				s.ready = 3.0
+				return "spill"
+		"Hiccups":
+			s.charge += dt
+			if walking and s.charge >= 11.0:
+				s.charge = 0.0
+				s.count += 1
+				s.push = Vector3(1.4 if s.count % 2 else -1.4, 2.2, 0.0)
+				return "hiccup"
+		"Marathon Man":
+			if moving and s.used < 2:
+				s.charge += speed * dt
+				if s.charge >= 35.0:
+					s.charge -= 35.0
+					s.used += 1
+					return "prize"
+	return ""
+
+
+func _quirk_death(s: Dictionary) -> String:
+	if s.dead:
+		return ""
+	s.dead = true
+	match s.role:
+		"Organ Donor": return "donor"
+		"Smoke Will": return "will"
+	return ""
+
+
+func _quirk_apply(h: Human, s: Dictionary, event: String) -> void:
+	if event.is_empty() or not Network.is_host or game_ended or not is_instance_valid(h) or h.team != HUNTER or h.id <= 0:
+		return
+	if not is_instance_valid(gm) or gm.current_phase != PH.INGAME or _is_zombie(h):
+		return
+	if event not in ["donor", "will"] and (not h.alive or h.is_arrested or h.protected):
+		return
+	if event == "leg":
+		if not h.severed_groups.get("legL",false) and not h.severed_groups.get("legR",false):
+			_cut_limb(h, ["legL", "legR"].pick_random())
+	elif event == "nap" or event == "faint":
+		Network.send(0, h, "RPC_stun", [1.2 if event == "nap" else 0.9])
+	elif event == "drop":
+		Network.send(0, h, "RPC_disarm")
+	elif event == "heal":
+		Network.send(0, h.tummy, "RPC_heal", [HumanBone.HEALTYPE.MEDKIT, ""])
+	elif event == "will" or QUIRK_DROPS.has(event):
+		if not is_instance_valid(h.hips) or not h.hips.is_inside_tree():
+			return
+		var pos: Vector3 = h.hips.global_position + Vector3.UP * 0.45
+		if event == "will":
+			_live_grenade("smoke_grenade", pos, h.player)
+		else:
+			var items: Array = QUIRK_DROPS[event]
+			for i in items.size():
+				Globals.spawn_object(items[i], Network.steam_id, pos + Vector3(0.3 if i else -0.3, 0.0, 0.0))
+	elif not s.push.is_zero_approx():
+		Network.send(0, h, "RPC_apply_velocity", [s.push, NodePath("")])
+	if event in QUIRK_PHOTOS and h.is_inside_tree():
+		_joke_photo(h, 0.22, "chaos_" + event)
+
+
+func _quirk_last(h: Human) -> void:
+	if h.team != HUNTER or h.id <= 0:
+		return
+	var s: Dictionary = quirk_lives.get(h.get_instance_id(), {})
+	if s.is_empty():
+		var role := _quirk_role(h)
+		if role not in ["Organ Donor", "Smoke Will"]:
+			return
+		s = _quirk_life(h, role)
+	_quirk_apply(h, s, _quirk_death(s))
+
+
+func _tick_quirks(delta: float) -> void:
+	if not Network.is_host or game_ended or gm.current_phase != PH.INGAME:
+		return
+	quirk_clock += delta
+	if quirk_clock < 0.2:
+		return
+	var dt := quirk_clock
+	quirk_clock = 0.0
+	var enabled := false
+	for idx in hunter_offer:
+		if idx >= QUIRK_FIRST and idx < QUIRK_FIRST + QUIRK_COUNT:
+			enabled = true
+			break
+	if not enabled:
+		return
+	for h in Globals.get_all_humans():
+		if not h.alive or h.team != HUNTER or h.id <= 0 or not is_instance_valid(h.hips):
+			continue
+		var role := _quirk_role(h)
+		if role.is_empty():
+			continue
+		var s := _quirk_life(h, role)
+		var pos: Vector3 = h.hips.global_position
+		var last: Vector3 = s.get("pos", pos)
+		s.pos = pos
+		if h.protected or h.is_arrested or h.is_ragdoll or dt > 0.8:
+			s.last = h.blood
+			s.charge = 0.0 if role != "Marathon Man" else s.charge
+			continue
+		var toward := Vector3.ZERO
+		if role in ["Panic Spring", "Boss Magnet", "Drama Queen"]:
+			var closest := INF
+			for entry in boss_hp.values():
+				var boss = entry.body
+				if not is_instance_valid(boss) or not boss.alive or entry.hp <= 0.0 or not is_instance_valid(boss.hips):
+					continue
+				var diff: Vector3 = boss.hips.global_position - pos
+				if diff.length_squared() < closest:
+					closest = diff.length_squared()
+					toward = diff
+		var event := _quirk_step(s, dt, (pos - last) / dt, h.current_state, h.blood, toward)
+		_quirk_apply(h, s, event)
 
 
 # Amputee: one random leg is lost at the start of the round. (An arm was tried, but a severed arm glitched and
@@ -2387,7 +2923,7 @@ func _make_twin() -> void:
 					spawn = sp
 	gm.respawn_player(twin_id, [spawn] if is_instance_valid(spawn) else gm.level.police_spawnpoints.get_children())
 	_log("the Twins: %s was swapped onto SMOG beside %s" % [_name_of(twin_id), _name_of(jugg_id)])
-	Globals.send_system_message(twin_id, "You were swapped onto SMOG. You are the second Juggernaut. Hunt the survivors.")
+	Globals.send_system_message(twin_id, "You are the second Twin: 200 HP. Hunt the survivors.")
 	_give_twin_kit(twin_id)
 
 
@@ -2466,6 +3002,7 @@ func _give_kit_later(id: int) -> void:
 	if h != null and h.alive and h.team == HUNTER:
 		gm.distributed_kit_player_ids.erase(id)
 		gm.distribute_kit(h)
+		_propane_issue(h)
 
 
 # The lobby list's mode line: "Boss Fight: Lumberjack" while a round runs with that class, plain
@@ -2707,7 +3244,7 @@ func _kit_name(human) -> String:
 # Smuggler: opening his bag spills a random gun with a spare magazine and two healing items at his feet.
 func _smuggle_drop(bag, holder) -> void:
 	var base: Vector3 = bag.global_position + Vector3(0.0, 0.4, 0.0)
-	var pool: Array = LOOT_GUNS.filter(func(g): return not ["akms", "aks", "kiparis"].has(g))   # no AKs or Kiparis from the bag
+	var pool: Array = HUNTER_LOOT_GUNS.filter(func(g): return g != "kiparis")
 	var gun: String = pool.pick_random()
 	var mags: Array = _magazines(gun, 1)
 	for attempt in 8:
@@ -3418,7 +3955,7 @@ func _drop_loot() -> void:
 	var spots: Array = []   # every item gets its own random place, so no two rounds look alike
 	for k in LOOT_COUNT + LOOT_HEAL_PILES:
 		spots.append(_loot_point(anchors, jugg))
-	var guns: Array = LOOT_GUNS.duplicate()
+	var guns: Array = HUNTER_LOOT_GUNS.duplicate()
 	guns.shuffle()
 	guns = guns.slice(0, LOOT_COUNT)
 	var n := 0
@@ -3756,7 +4293,7 @@ func _admin(action: String) -> void:
 				_admin_note("%s is not spawned." % target_name)
 		"heal":
 			for id in boss_hp:
-				_heal_hp(id, hp_limit)
+				_heal_hp(id, boss_hp[id].max_hp)
 		"zoom":
 			boost_time = 15.0
 		"reset_tweaks":
