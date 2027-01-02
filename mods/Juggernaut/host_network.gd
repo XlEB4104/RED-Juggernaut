@@ -15,3 +15,13 @@ func send(target_id: int, node: Node, method: String, arguments: Array = [], cha
 	super.send(target_id, node, method, arguments, channel)
 	if observed.is_valid() and is_instance_valid(node):
 		observed.call(node, arguments, "after_damage")
+
+
+# The host feed can only observe an event after native validation. It has no vote.
+signal juggernaut_verified(node: Node, method: String, arguments: Array)
+
+func verify_read(node: Node, method: String, arguments: Array):
+	var result = super.verify_read(node, method, arguments)
+	if result and is_host and not arguments.is_empty() and arguments[0] is int and arguments[0] > 0 and arguments[0] != steam_id:
+		juggernaut_verified.emit(node, method, arguments)
+	return result

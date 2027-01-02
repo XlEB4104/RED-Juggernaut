@@ -1,5 +1,5 @@
 RED Juggernaut
-Version 2.7.1 • Standard Procedures 1.0.10
+Version 2.7.3 • Standard Procedures 1.0.10
 Latest release: https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip
 
 Original mod: Juggernaut - Modded Gamemode by RED (REDprocedure on Nexus Mods).
@@ -10,16 +10,54 @@ Thanks to RED for the original mode, its mechanics and the source code.
 No Melee: the mod no longer gives hunters melee weapons, including the drill
 and saw. This does not affect fists or items found on the map.
 
-Version 2.7.1 supports 32 players, 137 hunter classes, 34 boss classes and a
+Version 2.7.3 supports 32 players, 137 hunter classes, 34 boss classes and a
 private HP bar. Use F7 → HP feedback to choose the display and F7 → Hit shake
 to set camera movement on impact. The defaults are Bar + alerts and Normal.
 The display accounts for The Collector’s shield, The Phoenix’s survival ability
 and The Mender’s healing. It shows remaining HP, not HP plus shield points.
 
-Updating from 2.0–2.7.0: close the game, back up the old mods\Juggernaut
+Updating from 2.0–2.7.2: close the game, back up the old mods\Juggernaut
 folder outside the game directory and replace it with the one from the ZIP.
 If both [autoload] entries are already present, leave override.cfg unchanged.
 For a first installation or a switch from another mod, see HOST INSTALLATION.
+
+HITLOG • 2.7.3
+
+F7 → HitLog is a private host view and JSON Lines file at user://Juggernaut/hitlog.log. The
+event stores time, attacker and victim names and IDs, sender ID separately, body part, damage
+type, weapon if linked, and distance from attacker to hit bone at processing time when
+available. A dash means unknown. Actual damage is net boss HP loss after shields and caps or
+hunter blood loss, not the requested value. Unconfirmed loss is excluded from statistics.
+
+Blue marks head hits. Orange marks at least three distinct targets in a rolling second.
+Headshot percentage is per attacker over recorded positive-damage hits this round, excluding
+self-damage. Counters reflect the time of each event. A series is not proof of cheating.
+Reported attacker and message sender may differ.
+
+Select a row and press По стрелку for an exact attacker filter or search by name, ID, weapon or
+body part. Серии filters marked rows. The view holds the latest 250 entries. Clearing it leaves
+the file intact. Toggle recording independently from AC225 and the injury feed. Папка логов
+opens the folder. Rotation retains one .1 backup.
+
+HOST FLAGS AND INJURY FEED • 2.7.2
+
+F7 → Флаги. This local 2.7.3 build integrates only passive checks from Anti-Cheat for Hosts
+0.9.3 (hakodev, https://www.nexusmods.com/standardprocedures/mods/225), including damage,
+impulses, host authority, item ownership, kit and team selection. Do not run the standalone
+mods/AntiCheat/mod.gd alongside this version: it enforces its own policy. The panel does not
+kick, ban, block or announce. Native game validation remains in place.
+
+The host can search by name, ID or description, switch the two streams on/off independently, or
+open the logs folder. Flags: user://Juggernaut/ac225.log. Injuries:
+user://Juggernaut/injuries.log. JSON Lines, local host time, IDs stored as strings. The UI
+retains 200 entries per stream. One .1 backup after 2 MiB. Clearing a view does not delete
+files.
+
+Отрывы records a confirmed loss of an arm, leg or head, not a request alone. The event sender
+is not necessarily the attacker. Recent hits are hints, not proof. Unknown or conflicting
+sources use ID 0. Scripted injuries are labelled separately. СЕРИЯ means the same sender was
+associated with at least three distinct victims in three seconds. This does not identify silent
+aim.
 
 PERSONAL CARDS • 2.7.1
 
@@ -34,7 +72,7 @@ next deal. Personal profile slots save this setting. Built-in presets enable per
 
 HOST SETTINGS • F7 • 2.7.0
 
-F7 opens six tabs. All 27 sliders and the filler headlines toggle are saved automatically.
+F7 opens eight tabs. All 27 sliders and the filler headlines toggle are saved automatically.
 “Далее” means that the change applies when the relevant phase next starts, without restarting
 the current fight.
 

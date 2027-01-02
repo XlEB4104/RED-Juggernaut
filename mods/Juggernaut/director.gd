@@ -1,5 +1,5 @@
 extends Node
-# RED Juggernaut Host HP 2.7.1 32P: only the lobby host installs this edition.
+# RED Juggernaut Host HP 2.7.3 32P: only the lobby host installs this edition.
 const HUNTER = 1  # Zelenomash side
 const JUGG = 2    # SMOG side
 var round_seconds := 360   # set by the tweak sliders
@@ -423,6 +423,8 @@ var SPEED_PUSH := 0.6    # strength of the speed nudges (Lumberjack, boosts, rag
 
 var mod: Node
 var gm: Node
+var hitlog = preload("res://mods/Juggernaut/hitlog.gd").new()
+var host_feed = preload("res://mods/Juggernaut/host_feed.gd").new()
 
 var jugg_id := -1
 var twin_id := -1          # the second Juggernaut of the Twins class (a survivor swapped to SMOG), or -1
@@ -571,6 +573,8 @@ func _kit_guard() -> void:
 
 
 func _ready() -> void:
+	host_feed.start(self)
+	hitlog.start(self)
 	_kit_guard()
 	_team_screen()
 	# Take over the phase handlers, like the Zombie Mode mod does.
@@ -594,6 +598,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	hitlog.stop()
+	host_feed.stop()
 	_reset_hp()
 	if Signalbuffer.human_killed.is_connected(_on_human_killed):
 		Signalbuffer.human_killed.disconnect(_on_human_killed)
@@ -1442,6 +1448,9 @@ func _camp_spawns(players: int) -> Array:
 # ---------------------------------------------------------------- phases
 
 func _on_phase_started(prev_phase) -> void:
+	if gm.current_phase != PH.INGAME:
+		hitlog.finish_all()
+		host_feed.reset_round()
 	if gm.current_phase != PH.SETUP and gm.current_phase != PH.INGAME:
 		_reset_hp()
 	match gm.current_phase:
@@ -1530,6 +1539,8 @@ func _on_phase_ended(_prev_phase) -> void:
 
 
 func _start_round() -> void:
+	hitlog.new_round()
+	host_feed.begin(Globals.get_all_humans())
 	active_duration = round_seconds
 	round_ids = gm.get_all_player_ids()
 	started_hunters = 0
@@ -1634,6 +1645,7 @@ func _observe_hit(bone: HumanBone, args: Array) -> void:
 
 
 func _finish_hit(h: Human) -> void:
+	hitlog.finish(h)
 	var key := h.get_instance_id()
 	if not observed_hits.has(key):
 		return
@@ -1989,6 +2001,7 @@ func _on_human_killed(human: Human) -> void:
 		return
 	if _is_zombie(human):
 		return
+	host_feed.sample(human, Time.get_ticks_msec())
 	if human.id == 0:  # an admin dummy (solo testing): the Butcher still gets his bloodlust from it
 		if human.death_contributors.size() > 0 and _is_jugg(human.death_contributors[-1]):
 			_kill_perk(human)
@@ -2121,6 +2134,8 @@ func _image_empty(image: Image) -> bool:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(gm):
 		return
+	host_feed.tick(delta)
+	hitlog.tick(delta)
 	_team_screen()
 	_kit_guard()
 	_watch_teams()
@@ -2424,6 +2439,8 @@ func _load_tweaks() -> void:
 		tweak_levels[k] = clampi(int(level), 1, 4) if level is int or level is float else _default_level(k)
 	banner_on = cfg.get_value("display", "headlines", true) == true
 	personal_cards = cfg.get_value("cards", "personal", true) == true
+	host_feed.read_options(cfg)
+	hitlog.configure(cfg)
 	_apply_tweaks()
 	_sync_controls()
 
@@ -2443,6 +2460,8 @@ func _save_tweaks() -> bool:
 		cfg.set_value("tweaks", t.key, tweak_levels.get(t.key, _default_level(t.key)))
 	cfg.set_value("display", "headlines", banner_on)
 	cfg.set_value("cards", "personal", personal_cards)
+	host_feed.write_options(cfg)
+	cfg.set_value("host_feed", "hitlog.log", hitlog.enabled)
 	return _write_config(cfg)
 
 
@@ -2650,6 +2669,7 @@ var hp_limit := 1000
 var intel_clock := 0.0
 
 func _reset_hp() -> void:
+	hitlog.finish_all()
 	_rare_cancel()
 	propane_round += 1
 	propane_issued.clear()
@@ -2746,6 +2766,7 @@ func _host_hit(bone: HumanBone, args: Array, method: String) -> bool:
 			_finish_hit(h)
 		return false
 	if method == "RPC_take_damage" and is_instance_valid(h) and h.team == HUNTER:
+		hitlog.begin_local(bone, args)
 		_observe_hit(bone, args)
 		return false
 	if not is_instance_valid(h) or h.team != JUGG or not boss_hp.has(h.id) or args.is_empty():
@@ -2786,7 +2807,9 @@ func _host_hit(bone: HumanBone, args: Array, method: String) -> bool:
 				Globals.log_action(shooter.id, Globals.ACTION_TYPE.HEADSHOT, 1)
 			Globals.log_action(h.id, Globals.ACTION_TYPE.HURT, 1)
 	var before := float(state.hp)
+	hitlog.begin_local(bone, args)
 	_spend_hp(state, damage)
+	hitlog.finish(h)
 	_credit_hunter(source_id, before - float(state.hp), bone.is_head)
 	return true
 
@@ -3518,6 +3541,7 @@ func _tick_quirks(delta: float) -> void:
 # bone of that limb as severed and disabled on every machine, so the limb does not drag along. If the bone does
 # not sever, the plain limb-loss message is sent instead.
 func _cut_limb(human, limb: String) -> void:
+	host_feed.expected(human,limb,_kit_name(human))
 	var bone = {"armL": human.upper_arm_L, "armR": human.upper_arm_R, "legL": human.shin_L, "legR": human.shin_R}[limb]
 	Network.send(0, bone, "RPC_take_damage", [800.0, HumanBone.DAMAGETYPE.GRENADE, "", 1])
 	await get_tree().create_timer(1.5).timeout
@@ -4182,6 +4206,7 @@ func _execute(bone, dir: Vector3, jugg) -> void:
 	# Juggernaut), then the body is thrown the way the Spartan's kick throws people, along the line of the shot
 	for limb in ["armL", "armR", "legL", "legR"]:
 		if not human.severed_groups.get(limb, true):
+			host_feed.expected(human,limb,"The Executioner")
 			Network.send(0, human, "RPC_sever_limb", [limb, 0])
 	var who: String = str(jugg.player.get_path()) if jugg.player else ""
 	Network.send(0, human.head, "RPC_take_damage", [9999.0, HumanBone.DAMAGETYPE.SHARP, who, 2])
@@ -4900,7 +4925,7 @@ const SETTING_NAMES := {
 	"last_at": "Финальная раздача",
 	"last_mags": "Магазины в финале"
 }
-const PAGE_NAMES := ["Матч", "Босс", "Припасы", "Карты", "Профили", "Хост"]
+const PAGE_NAMES := ["Матч", "Босс", "Припасы", "Карты", "Профили", "Хост", "Флаги", "HitLog"]
 const PRESET_TIPS := [
 	"Исходный баланс: 6 мин, 1000 HP, редкость Standard и 20% на событие.",
 	"4 минуты, 5 побед. Выбор за 30 с, старт через 1 с после готовности. Финальная раздача за 30 с.",
@@ -4930,6 +4955,10 @@ func _panel_button(parent: Control, text: String, callback: Callable) -> Button:
 
 
 func _select_admin_page(index: int) -> void:
+	if index == 6:
+		host_feed.refresh()
+	elif index == 7:
+		hitlog.refresh()
 	pending_slot = 0
 	for i in admin_pages.size():
 		admin_pages[i].visible = i == index
@@ -4994,9 +5023,11 @@ func _make_admin() -> void:
 	_page_label(title, "RED  /  JUGGERNAUT", 17)
 	_panel_button(title, "Закрыть   F7", _hide_admin)
 	var nav := HBoxContainer.new()
+	nav.add_theme_constant_override("separation", 2)
 	root.add_child(nav)
 	for i in PAGE_NAMES.size():
 		var tab := _panel_button(nav, PAGE_NAMES[i], _select_admin_page.bind(i))
+		tab.add_theme_font_size_override("font_size",12)
 		tab.toggle_mode = true
 		admin_tabs.append(tab)
 		var scroll := ScrollContainer.new()
@@ -5011,6 +5042,8 @@ func _make_admin() -> void:
 		scroll.add_child(content)
 	admin_status = _page_label(root, "")
 	admin_status.custom_minimum_size.y = 22
+	host_feed.mount(admin_pages[6].get_child(0))
+	hitlog.mount(admin_pages[7].get_child(0))
 	var box: VBoxContainer = admin_pages[0].get_child(0)
 	_settings_group(box, "ХОД МАТЧА", ["round", "wins", "setup_time", "ready_wait", "win_time"])
 	_settings_group(box, "ИГРОКИ", ["rotation", "live_join"])
@@ -5100,6 +5133,7 @@ func _hide_admin() -> void:
 
 
 func _admin_refresh() -> void:
+	host_feed.refresh()
 	_sync_controls()
 	admin_players.clear()
 	var ids: Array = gm.get_all_player_ids()

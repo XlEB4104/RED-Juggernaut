@@ -2,7 +2,7 @@
 
 [Русский](#русский) · [English](#english)
 
-**[Скачать / Download RED-Juggernaut.zip](https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip)** · v2.7.1 · Standard Procedures 1.0.10
+**[Скачать / Download RED-Juggernaut.zip](https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip)** · v2.7.3 · Standard Procedures 1.0.10
 
 ## Русский
 
@@ -18,6 +18,22 @@
 - **137 классов охотников**. Каждый охотник выбирает из четырёх личных карточек. В режиме Classic без ручного выбора колода проходит полный цикл за 35 раундов.
 - **34 класса босса**. Например, Phoenix один раз переживает смертельную потерю HP, а Collector зарабатывает щит за убийства.
 - **1000, 1250, 1500 или 2000 HP**. Персональная шкала, предупреждения на 50%, 25% и 10%, настраиваемая тряска камеры.
+
+### Журнал попаданий в 2.7.3
+
+F7 → HitLog — личная лента хоста и user://Juggernaut/hitlog.log (JSON Lines). Время, ID и ники атакующего и цели, ID отправителя события отдельно, часть тела, тип урона, оружие по связанному предмету и расстояние от атакующего до места попадания на момент обработки, если известны. Прочерк означает отсутствие данных. Для босса показана потеря HP после щитов и ограничений, для охотника — потеря крови. Запрошенный урон хранится отдельно. События без подтверждённой потери не попадают в статистику.
+
+Голубым отмечена голова, оранжевым — попадания по трём и более разным целям за скользящую секунду. Доля попаданий в голову считается для атакующего с начала раунда по зарегистрированным попаданиям с положительным уроном без самоповреждения. Счётчики в строке относятся к моменту события. Серия — повод проверить журнал, не доказательство нарушения. Идентификатор источника урона может отличаться от отправителя события.
+
+Выбери строку и нажми «По стрелку» или ищи по нику, ID, оружию и части тела. Кнопка «Серии» показывает только отмеченные события. На экране последние 250 записей. «Очистить экран» не удаляет файл. Запись можно выключить отдельно от AC 225 и журнала травм. Логи доступны через «Папка логов»; при ротации сохраняется одна копия .1.
+
+### Флаги и журнал травм в 2.7.2
+
+F7 → Флаги. Локальная версия 2.7.3 включает только пассивные проверки Anti-Cheat for Hosts 0.9.3 (hakodev, https://www.nexusmods.com/standardprocedures/mods/225). Проверяются, в частности, урон, импульс, полномочия хоста, владение предметами, выбор карты и команды. Не устанавливайте одновременно отдельный mods/AntiCheat/mod.gd: он сам применяет санкции. Эта панель не блокирует действия, не кикает, не банит и не пишет в чат. Штатная проверка игры остаётся без изменений.
+
+У хоста две независимые ленты, поиск по имени, ID или описанию и кнопка «Открыть папку логов». Флаги — user://Juggernaut/ac225.log, травмы — user://Juggernaut/injuries.log. Формат JSON Lines, время компьютера хоста, ID в виде строк, до 200 последних записей на экране в каждой ленте. После 2 МиБ остаётся одна предыдущая копия .1. Очистка экрана не стирает файлы. Каждый переключатель управляет и сбором, и записью своей ленты.
+
+«Отрывы» — фактическая потеря руки, ноги или головы на стороне хоста. Запрос сам по себе травмой не считается. Отправитель игрового события не обязательно нападавший. Близкий по времени удар отмечается отдельно и не доказывает вину. Если источник неизвестен или неоднозначен, ID отправителя равен 0. Травмы от механик режима помечаются отдельно. «СЕРИЯ» означает связь одного отправителя с тремя или более разными пострадавшими за 3 секунды, а не доказательство использования silent aim.
 
 ### Личные карты в 2.7.1
 
@@ -90,7 +106,7 @@ F7 → Event pickup: Random (по умолчанию), Bandage, Beer или Gas 
 
 ### Меню хоста · F7
 
-F7 открывает шесть вкладок. Все 27 ползунков и переключатели личных карт и фоновых новостей сохраняются автоматически. «Далее» означает, что настройка вступит в силу при следующем запуске соответствующего этапа, а не перезапустит текущий бой.
+F7 открывает восемь вкладок. Все 27 ползунков и переключатели личных карт и фоновых новостей сохраняются автоматически. «Далее» означает, что настройка вступит в силу при следующем запуске соответствующего этапа, а не перезапустит текущий бой.
 
 - Матч: длительность раунда, победы, выбор класса (30/60/90/120 с), пауза после готовности (1/4/8 с или полный таймер), финальный экран (6/12/20/30 с), поздний вход (выкл./60/120/180 с). В Last Stand вход всегда закрыт. Выбор босса: случайный с возможными повторами, с учётом ожидания (по умолчанию), очередь по самому долгому ожиданию или случайный без повтора. При равном ожидании решает жребий. Назначение хоста важнее очереди.
 - Босс: базовые HP, броня, шлем, ускорение, удар спартанца и урон зомби. Auto HP добавляет 0/25/50/75 HP за каждого живого охотника сверх четырёх на старте боя. Максимум 3500 HP. Пример: 1000 базовых HP, +50 и 12 охотников дают 1400 HP. Поздний вход и изменение ползунка не меняют текущие HP. Второй Twins всегда получает 200 HP. Возврат шлема: выкл./45/60/90 с.
@@ -114,7 +130,7 @@ F7 открывает шесть вкладок. Все 27 ползунков и
 
 ### Проверка и удаление
 
-Версия 2.7.1 проверена офлайн в двух конфигурациях загрузки, включая крепление баллонов в обеих руках. Лимит в меню и распределение мест проверены на тестовых данных, а не в матче с 32 реальными участниками.
+Версия 2.7.3 проверена офлайн в двух конфигурациях загрузки, включая крепление баллонов в обеих руках. Лимит в меню и распределение мест проверены на тестовых данных, а не в матче с 32 реальными участниками.
 
 Для удаления закрой игру и восстанови резервные копии. Если устанавливал мод с нуля, удали его папку и только две добавленные строки из `override.cfg`.
 
@@ -143,6 +159,22 @@ Hunters win by taking down the Juggernaut or surviving until time runs out. The 
 - **137 hunter classes.** Each hunter chooses from four personal cards. In Classic mode without manual picks, it takes 35 rounds to see every card.
 - **34 boss classes.** The Phoenix can survive a lethal hit once per round. The Collector earns a shield for each kill.
 - **1000, 1250, 1500 or 2000 HP.** Each boss has a private HP display, optional alerts at 50%, 25% and 10%, and adjustable camera shake.
+
+### HitLog in 2.7.3
+
+F7 → HitLog is a private host view and JSON Lines file at user://Juggernaut/hitlog.log. The event stores time, attacker and victim names and IDs, sender ID separately, body part, damage type, weapon if linked, and distance from attacker to hit bone at processing time when available. A dash means unknown. Actual damage is net boss HP loss after shields and caps or hunter blood loss, not the requested value. Unconfirmed loss is excluded from statistics.
+
+Blue marks head hits. Orange marks at least three distinct targets in a rolling second. Headshot percentage is per attacker over recorded positive-damage hits this round, excluding self-damage. Counters reflect the time of each event. A series is not proof of cheating. Reported attacker and message sender may differ.
+
+Select a row and press По стрелку for an exact attacker filter or search by name, ID, weapon or body part. Серии filters marked rows. The view holds the latest 250 entries. Clearing it leaves the file intact. Toggle recording independently from AC225 and the injury feed. Папка логов opens the folder. Rotation retains one .1 backup.
+
+### Host flags and injury feed in 2.7.2
+
+F7 → Флаги. This local 2.7.3 build integrates only passive checks from Anti-Cheat for Hosts 0.9.3 (hakodev, https://www.nexusmods.com/standardprocedures/mods/225), including damage, impulses, host authority, item ownership, kit and team selection. Do not run the standalone mods/AntiCheat/mod.gd alongside this version: it enforces its own policy. The panel does not kick, ban, block or announce. Native game validation remains in place.
+
+The host can search by name, ID or description, switch the two streams on/off independently, or open the logs folder. Flags: user://Juggernaut/ac225.log. Injuries: user://Juggernaut/injuries.log. JSON Lines, local host time, IDs stored as strings. The UI retains 200 entries per stream. One .1 backup after 2 MiB. Clearing a view does not delete files.
+
+Отрывы records a confirmed loss of an arm, leg or head, not a request alone. The event sender is not necessarily the attacker. Recent hits are hints, not proof. Unknown or conflicting sources use ID 0. Scripted injuries are labelled separately. СЕРИЯ means the same sender was associated with at least three distinct victims in three seconds. This does not identify silent aim.
 
 ### Personal cards in 2.7.1
 
@@ -215,7 +247,7 @@ The release archive `RED-Juggernaut.zip` has a `mods` folder at its root. If you
 
 ### Host menu · F7
 
-F7 opens six tabs. All 27 sliders and both the Personal cards and filler headlines toggles are saved automatically. “Далее” means that the change applies when the relevant phase next starts, without restarting the current fight.
+F7 opens eight tabs. All 27 sliders and both the Personal cards and filler headlines toggles are saved automatically. “Далее” means that the change applies when the relevant phase next starts, without restarting the current fight.
 
 - Матч / Match: round length, wins, kit selection (30/60/90/120 s), all-ready delay (1/4/8 s or full timer), final screen (6/12/20/30 s), late join (off/60/120/180 s). Last Stand always closes late join. Boss rotation: unrestricted random, weighted by rounds waited (default), longest wait with random ties, or random without an immediate repeat. Host assignments take priority.
 - Босс / Boss: base HP, armour, helmet, speed, Spartan kick and zombie damage. Auto HP adds 0/25/50/75 HP per living hunter beyond four at combat start, capped at 3500. Example: 1000 base HP, +50 and 12 hunters give 1400 HP. Late joins and slider changes cannot change an active HP pool. The second Twin always gets 200 HP. Helmet return: off/45/60/90 s.
@@ -239,7 +271,7 @@ The HP display uses the game’s money notifications. The game adds a currency s
 
 ### Testing and removal
 
-Version 2.7.1 was tested offline with two loader configurations, including a check that each hand holds a separate tank. Tests covered the player limit and spawn allocation with test data, not a live match with 32 players.
+Version 2.7.3 was tested offline with two loader configurations, including a check that each hand holds a separate tank. Tests covered the player limit and spawn allocation with test data, not a live match with 32 players.
 
 To uninstall, close the game and restore your backups. For a fresh installation, remove `mods/Juggernaut` and only the two entries you added to `override.cfg`.
 
