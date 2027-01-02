@@ -137,6 +137,7 @@ F7 открывает восемь вкладок. Все 27 ползунков 
 ### Авторы
 
 - **Оригинал:** [Juggernaut - Modded Gamemode](https://www.nexusmods.com/standardprocedures/mods/22) — **RED** (на Nexus Mods — **REDprocedure**).
+- ArVi (UndefinedSignal) — разработка Host HP 2.x, системы здоровья джаггернаута, визуальной обратной связи при получении урона, индикатора HP, системы MVP и общей статистики раунда (до версии 2.4 включительно).
 - **Неофициальную версию Host HP** поддерживает [XlEB4104](https://github.com/XlEB4104).
 
 Спасибо RED за оригинальный режим, его механику и исходный код. Условия автора приведены в разделе **Permissions and credits** на [странице оригинала](https://www.nexusmods.com/standardprocedures/mods/22). Указание авторства не заменяет разрешения на изменение и распространение мода.
@@ -278,6 +279,7 @@ To uninstall, close the game and restore your backups. For a fresh installation,
 ### Credits
 
 - **Original mod:** [Juggernaut - Modded Gamemode](https://www.nexusmods.com/standardprocedures/mods/22) by **RED** (Nexus Mods: **REDprocedure**).
+- ArVi (UndefinedSignal) — Host HP 2.x development, Juggernaut health system, visual damage feedback, HP indicator, MVP system and shared round statistics (through version 2.4).
 - **Unofficial Host HP edition:** maintained by [XlEB4104](https://github.com/XlEB4104).
 
 Thank you to RED for creating the original game mode, its mechanics and the code this edition builds on. See **Permissions and credits** on the [original mod page](https://www.nexusmods.com/standardprocedures/mods/22) for the author’s terms. Attribution does not replace permission to modify or redistribute the mod.

@@ -4,6 +4,7 @@ Latest release: https://github.com/XlEB4104/RED-Juggernaut/releases/latest/downl
 
 Original mod: Juggernaut - Modded Gamemode by RED (REDprocedure on Nexus Mods).
 Original mod and author’s terms: https://www.nexusmods.com/standardprocedures/mods/22
+- ArVi (UndefinedSignal) — Host HP 2.x development, Juggernaut health system, visual damage feedback, HP indicator, MVP system and shared round statistics (through version 2.4).
 XlEB4104 maintains the unofficial Host HP edition.
 Thanks to RED for the original mode, its mechanics and the source code.
 

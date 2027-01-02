@@ -4,6 +4,7 @@ RED Juggernaut
 
 Автор оригинального мода Juggernaut - Modded Gamemode — RED (на Nexus Mods: REDprocedure).
 Оригинал и условия автора: https://www.nexusmods.com/standardprocedures/mods/22
+- ArVi (UndefinedSignal) — разработка Host HP 2.x, системы здоровья джаггернаута, визуальной обратной связи при получении урона, индикатора HP, системы MVP и общей статистики раунда (до версии 2.4 включительно).
 Неофициальную расширенную версию Host HP поддерживает XlEB4104.
 Спасибо RED за оригинальный режим, его механику и исходный код.
 
