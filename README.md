@@ -2,7 +2,7 @@
 
 [Русский](#русский) · [English](#english)
 
-**[Скачать / Download RED-Juggernaut.zip](https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip)** · v2.6.2 · Standard Procedures 1.0.10
+**[Скачать / Download RED-Juggernaut.zip](https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip)** · v2.6.5 · Standard Procedures 1.0.10
 
 ## Русский
 
@@ -15,9 +15,41 @@
 Охотники побеждают, если убьют босса или продержатся до конца раунда. Задача джаггернаута — устранить всех охотников. В режиме **Twins** хост задаёт запас HP основного босса, а у второго всегда **200 HP**. Если один из них погибает, второй продолжает бой.
 
 - **До 32 мест**, включая хоста. В меню создания лобби можно выбрать меньше.
-- **137 классов охотников**. Каждый раунд все охотники видят одни и те же четыре карточки. Без ручного выбора колода проходит полный цикл за 35 раундов.
+- **137 классов охотников**. Каждый раунд все охотники видят одни и те же четыре карточки. В режиме Classic без ручного выбора колода проходит полный цикл за 35 раундов.
 - **34 класса босса**. Например, Phoenix один раз переживает смертельную потерю HP, а Collector зарабатывает щит за убийства.
 - **1000, 1250, 1500 или 2000 HP**. Персональная шкала, предупреждения на 50%, 25% и 10%, настраиваемая тряска камеры.
+
+### Двуязычные карточки в 2.6.5
+
+На карточках всех 137 охотников и 34 боссов сначала идёт описание на русском, а под ним — оригинал на английском. В F7 наведи курсор на класс в списке Next Hunter Card или Next Juggernaut Class, чтобы прочитать обе версии. Названия классов не изменились.
+
+### Редкость охотников в 2.6.4
+
+В **F7 → Class rarity** выбери режим раздачи. По умолчанию включён **Standard**. Шансы в таблице указаны для одной случайной карточки, а не для всей четвёрки или конкретного охотника. Сначала определяется редкость, затем класс из этой категории.
+
+| Редкость | Цвет | Классов | Standard | Boosted | Party |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Common | серая | 55 | 50% | 46% | 42% |
+| Uncommon | зелёная | 33 | 28% | 27% | 25% |
+| Rare | голубая | 25 | 15% | 17% | 18% |
+| Epic | фиолетовая | 16 | 6% | 8% | 11% |
+| Legendary | золотая | 8 | 1% | 2% | 4% |
+
+**Legendary:** Hobo, Jack in the Box, Human Airbag, Squat Doctor, Crouch Rocket, Organ Donor, Smoke Will, Double Propane.
+
+Цвет и подпись в описании показывают редкость. Она не меняет снаряжение, здоровье или способности. В каждой четвёрке разные классы. Случайные карты предыдущего раунда не повторяются в следующем. Хост может закрепить любой класс первым через **Next Hunter Card**, даже если он только что выпадал.
+
+**Classic** возвращает прежнюю общую колоду без цветовых меток на карточках. Режим сохраняется и применяется со следующей раздачи. Выбор босса и частота событий не меняются.
+
+### Редкие события в 2.6.3
+
+За раунд может появиться один предмет на свободной точке карты: бинт, пиво или противогаз. Подбирать его необязательно. Мод не меняет здоровье, управление, оружие и положение игроков. События не влияют на способности классов и обычную раздачу снаряжения.
+
+В F7 → Rare events выбери Off, 10%, 20% (по умолчанию) или 30%. Шанс проверяется один раз в начале раунда. После удачного события следующий раунд пропускается. Off сразу отменяет запланированное событие, но не удаляет уже появившийся предмет. Остальные изменения частоты действуют со следующего раунда.
+
+Предмет появляется через 90–150 секунд после начала боя, только если до конца больше 90 секунд и не начался Last Stand. Если нет свободной точки минимум в 8 м от игроков, событие пропускается. При включённой ленте новостей короткая подсказка может заменить одну обычную новость. Отдельного объявления нет.
+
+F7 → Event pickup: Random (по умолчанию), Bandage, Beer или Gas mask. Оба параметра сохраняются между запусками. Смена предмета не увеличивает шанс события.
 
 ### Что нового в 2.6.2
 
@@ -58,13 +90,16 @@
 | Next Hunter Card | Гарантирует одну из четырёх карточек, но не заставляет игроков её выбирать |
 | Boss HP | Задаёт запас здоровья со следующего раунда |
 | HP feedback | Переключает чат, шкалу и числовой индикатор |
+| Class rarity | Режим раздачи карточек охотников |
+| Rare events | Вероятность находки за раунд или отключение событий |
+| Event pickup | Какой предмет может появиться |
 | Hit shake | Меняет силу тряски камеры при попадании |
 
 Шкала использует уведомления о деньгах. Знак валюты возле изменения HP добавляет игра, баланс не меняется. Локальные травмы, например при падении, могут привести к смерти раньше, чем закончится запас HP мода.
 
 ### Проверка и удаление
 
-Версия 2.6.2 проверена офлайн в двух конфигурациях загрузки, включая крепление баллонов в обеих руках. Лимит в меню и распределение мест проверены на тестовых данных, а не в матче с 32 реальными участниками.
+Версия 2.6.5 проверена офлайн в двух конфигурациях загрузки, включая крепление баллонов в обеих руках. Лимит в меню и распределение мест проверены на тестовых данных, а не в матче с 32 реальными участниками.
 
 Для удаления закрой игру и восстанови резервные копии. Если устанавливал мод с нуля, удали его папку и только две добавленные строки из `override.cfg`.
 
@@ -90,9 +125,41 @@
 Hunters win by taking down the Juggernaut or surviving until time runs out. The Juggernaut wins by eliminating all hunters. With **The Twins**, the host sets the main boss’s HP, and the second boss always has **200 HP**. When one Twin dies, the other keeps fighting.
 
 - **Up to 32 players**, including the host. Choose a lower limit when creating the lobby.
-- **137 hunter classes.** All hunters choose from the same four cards each round. Without manual picks, it takes 35 rounds to see every card.
+- **137 hunter classes.** All hunters choose from the same four cards each round. In Classic mode without manual picks, it takes 35 rounds to see every card.
 - **34 boss classes.** The Phoenix can survive a lethal hit once per round. The Collector earns a shield for each kill.
 - **1000, 1250, 1500 or 2000 HP.** Each boss has a private HP display, optional alerts at 50%, 25% and 10%, and adjustable camera shake.
+
+### Bilingual cards in 2.6.5
+
+All 137 hunter and 34 boss cards show the Russian description above the original English text. In F7, hover over a class in Next Hunter Card or Next Juggernaut Class to read both versions. Class names are unchanged.
+
+### Hunter rarity in 2.6.4
+
+Choose a draw mode in **F7 → Class rarity**. **Standard** is the default. The table shows the odds for one random slot, not the whole set of four or a specific hunter. The game draws a rarity first, then a class from that tier.
+
+| Rarity | Color | Classes | Standard | Boosted | Party |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Common | gray | 55 | 50% | 46% | 42% |
+| Uncommon | green | 33 | 28% | 27% | 25% |
+| Rare | blue | 25 | 15% | 17% | 18% |
+| Epic | purple | 16 | 6% | 8% | 11% |
+| Legendary | gold | 8 | 1% | 2% | 4% |
+
+**Legendary:** Hobo, Jack in the Box, Human Airbag, Squat Doctor, Crouch Rocket, Organ Donor, Smoke Will, Double Propane.
+
+Each card has a color and a rarity label in its description. Rarity does not change equipment, health or abilities. All four classes are distinct. Random draws exclude the previous round’s cards. The host can still pin any class in the first slot via **Next Hunter Card**, even if it just appeared.
+
+**Classic** restores the original shared deck and card colors without rarity labels. The setting is saved and takes effect on the next deal. Boss selection and event frequency are unchanged.
+
+### Rare events in 2.6.3
+
+At most one item can appear at a clear spot on the map: a bandage, a beer or a gas mask. Picking it up is optional. The event does not change anyone’s health, controls, weapons or position. Class abilities and normal supply drops are unchanged.
+
+Set F7 → Rare events to Off, 10%, 20% (default) or 30%. The host rolls once at round start. After a successful drop, the next round is skipped. Off immediately cancels a pending drop without removing an existing pickup. Other frequency changes apply next round.
+
+The drop is scheduled 90–150 seconds into combat. It requires more than 90 seconds left and cannot trigger during Last Stand. If no clear spot is available at least 8 m from players, the event is skipped. When the news ticker is enabled, a short hint may replace one regular headline. There is no extra announcement.
+
+F7 → Event pickup: Random (default), Bandage, Beer or Gas mask. Both settings persist between sessions. Changing the pickup does not increase the chance of an event.
 
 ### What’s new in 2.6.2
 
@@ -133,13 +200,16 @@ The release archive `RED-Juggernaut.zip` has a `mods` folder at its root. If you
 | Next Hunter Card | Pins one of the four cards without forcing anyone to pick it. |
 | Boss HP | Sets the main boss’s HP starting next round. |
 | HP feedback | Switches between chat, a health bar and numerical HP. |
+| Class rarity | Choose how hunter cards are drawn. |
+| Rare events | Set the chance per round or turn events off. |
+| Event pickup | Choose which item can appear. |
 | Hit shake | Adjusts camera shake on impact. |
 
 The HP display uses the game’s money notifications. The game adds a currency symbol to HP changes, but your balance stays the same. Local injuries, such as fall damage, can kill a character before the mod’s HP reaches zero.
 
 ### Testing and removal
 
-Version 2.6.2 was tested offline with two loader configurations, including a check that each hand holds a separate tank. Tests covered the player limit and spawn allocation with test data, not a live match with 32 players.
+Version 2.6.5 was tested offline with two loader configurations, including a check that each hand holds a separate tank. Tests covered the player limit and spawn allocation with test data, not a live match with 32 players.
 
 To uninstall, close the game and restore your backups. For a fresh installation, remove `mods/Juggernaut` and only the two entries you added to `override.cfg`.
 

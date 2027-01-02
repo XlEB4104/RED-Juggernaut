@@ -1,5 +1,5 @@
 extends Node
-# RED Juggernaut Host HP 2.6.2 32P: only the lobby host installs this edition.
+# RED Juggernaut Host HP 2.6.5 32P: only the lobby host installs this edition.
 const HUNTER = 1  # Zelenomash side
 const JUGG = 2    # SMOG side
 var round_seconds := 360   # set by the tweak sliders
@@ -796,17 +796,264 @@ func _pick_teams() -> void:
 
 
 # Class cards (the game's own kit screen). There is no shop, so everybody starts with no cash.
-# The native menu has four slots. Deal a shuffled deck without replacement.
+# All hunters share four cards. Classic uses one deck; other modes draw by rarity.
 # An optional host pick occupies one slot, never a forced kit for every player.
+# Stable English names also identify special abilities. Translate only the displayed description.
+const CLASS_RU := {
+	"Scout": "Скорострельный «Кедр» и лёгкое снаряжение.",
+	"Sheriff": "Револьвер и доска.",
+	"Medic": "Пистолет, два стимулятора и полный набор медикаментов.",
+	"Handyman": "Гвоздомёт и два бинта. Ремонт по заявкам.",
+	"Hunter": "Охотничья винтовка с ручной перезарядкой. Запасной магазин один — целься точнее.",
+	"Arsonist": "Пистолет АПС и коктейль Молотова.",
+	"Gunslinger": "Два револьвера и по два комплекта запасных патронов к каждому.",
+	"Brawler": "Короткоствольный револьвер, два бинта и стимулятор.",
+	"Patrolman": "Пистолет Макарова и бинт.",
+	"Vagabond": "Револьвер S&W и стимулятор.",
+	"Farmer": "Дробовик ТОЗ. Два выстрела, а дальше только молиться.",
+	"Journalist": "Короткоствольный револьвер и камера. В погоне за сюжетом.",
+	"Plumber": "Револьвер S&W и бинт.",
+	"Kamikaze": "Вместо оружия — сумка. Открой и беги.",
+	"Enforcer": "Пистолет Макарова и полицейский щит.",
+	"Loudmouth": "ПМ и мегафон, чтобы действовать джаггернауту на нервы.",
+	"Vape Addict": "ПБ и четыре дымовые гранаты.",
+	"Hobo": "Короткий револьвер и ящик пива. Пиво лечит и ускоряет.",
+	"Smuggler": "Револьвер и сумка. Открой её, чтобы получить оружие и два лечебных предмета.",
+	"Trapper": "Пистолет и светошумовая растяжка. Ставь её низко поперёк прохода.",
+	"Amputee": "Одна нога и дробовик ТОЗ. Хромает, но продолжает бой.",
+	"Tracker": "ПБ и дымовая граната. Каждые 8 с узнаёшь расстояние до ближайшего босса.",
+	"Analyst": "ТТ и камера. Каждые 8 с видишь запас HP ближайшего босса.",
+	"Paramedic": "Щит, две аптечки и стимулятор. Без оружия.",
+	"Smokejumper": "АПС, противогаз и две дымовые гранаты. Прикрой отход.",
+	"Breacher": "Помповый дробовик и светошумовая граната. Врывайся первым.",
+	"Riot Cop": "Щит, короткий револьвер и светошумовая граната. Удерживай узкий проход.",
+	"Saboteur": "ПБ, заряд и детонатор. Устрой засаду.",
+	"Hazmat": "Противогаз, слезоточивый газ и пистолет. Перекрой коридор.",
+	"Duelist": "ТТ и револьвер. Меняй оружие вместо перезарядки.",
+	"Carpenter": "Гвоздомёт и две доски для баррикад.",
+	"Ranger": "Охотничья винтовка и дымовая граната. Выстрелил — смени позицию.",
+	"Rescuer": "«Кедр», аптечка и дымовая граната. Вытащи товарища из-под огня.",
+	"Watchman": "S&W и светошумовая граната. Раз в 8 с получаешь предупреждение, если босс в радиусе 18 м.",
+	"Spotter": "ПМ и камера. Раз в 8 с узнаёшь HP и дистанцию до босса в радиусе 25 м.",
+	"Lookout": "Короткий револьвер и противогаз. Раз в 8 с узнаёшь, выше или ниже тебя босс.",
+	"Profiler": "ПБ и камера. Каждые 8 с проверяешь состояние шлема и щита босса.",
+	"Pathfinder": "ППН, светошумовая и дымовая гранаты. Веди отряд вперёд.",
+	"Night Courier": "ПБ и стимулятор. Перебегай от одной дымовой завесы к другой.",
+	"Bushwhacker": "Противогаз и дробовик. Пережди газ в засаде.",
+	"Pointman": "«Кипарис» и одна светошумовая граната. Налегке идёшь первым.",
+	"Reservist": "ППС и два бинта. Держи проход под прицелом.",
+	"Outrider": "«Кипарис» и дымовая граната, чтобы оторваться от погони.",
+	"Militiaman": "ППС-43 и один запасной магазин. Без пистолета.",
+	"Locksmith": "Помповый дробовик и стимулятор.",
+	"Poacher": "Охотничья винтовка и карманный револьвер для ближнего боя.",
+	"Stormtrooper": "«Сайга» и один запасной магазин. Без гранат.",
+	"Rail Guard": "Двустволка, ТТ и светошумовая граната. Удерживай лестницу.",
+	"Plainclothes": "АПС с двумя запасными магазинами.",
+	"Pursuer": "«Кедр» и стимулятор для боя на ходу.",
+	"Field Nurse": "Карманный револьвер и две аптечки. Лечи под прикрытием дыма.",
+	"Trauma Tech": "Две аптечки и два бинта. Без оружия.",
+	"Pharmacist": "ПМ и три стимулятора. Поделись с товарищами.",
+	"Lifeguard": "S&W, светошумовая граната и медикаменты. Расчисти путь для отхода.",
+	"Red Cross": "Медик в противогазе с ПБ и двумя бинтами.",
+	"Supply Clerk": "Запасные магазины для ПМ, «Кедра» и АПС, а также аптечка.",
+	"Ammo Runner": "«Кедр» с запасом патронов и магазины для «Кипариса» и ППС.",
+	"Quartermaster": "Револьвер и запас патронов для охотничьей винтовки, ИЖ и ТОЗ.",
+	"Stretcher Bearer": "ПМ, две дымовые гранаты и медикаменты.",
+	"Fire Marshal": "Дробовик, противогаз и медикаменты. Лечи под дымовой завесой.",
+	"Grenadier": "ТТ и одна осколочная граната. Дождись, пока союзники отойдут.",
+	"Firestarter": "Карманный револьвер, огонь и дым. Отрежь путь противнику.",
+	"Disruptor": "Две светошумовые гранаты и дымовая. Ослепи босса и смени позицию.",
+	"Fog Machine": "ПБ и три дымовые гранаты. Спрячь в дыму всю команду.",
+	"Gas Warden": "Противогаз и две газовые гранаты. Без оружия.",
+	"Firebug": "ТТ и две зажигательные бутылки. Перекрой два прохода.",
+	"Diversionist": "Подними шум, ослепи врага в дверях и скройся в дыму.",
+	"Tunnel Rat": "Двустволка и газ для тесных помещений.",
+	"Flash Courier": "Короткий револьвер, две светошумовые гранаты и стимулятор.",
+	"Demolition Crew": "ПМ, заряд, детонатор и дымовая граната.",
+	"Shield Medic": "ПМ, щит и аптечка. Прикрой товарища.",
+	"Vanguard": "Щит и ТТ. Перед штурмом брось светошумовую гранату.",
+	"Gladiator": "Револьвер S&W, щит и стимулятор для рывка.",
+	"Wall": "Щит, противогаз и S&W. Держи позицию даже в газу.",
+	"Escort": "ПБ и щит. Проведи товарища сквозь дым.",
+	"Foreman": "Гвоздомёт, три доски и бинт.",
+	"Boarding Crew": "Гвоздомёт и доски. Светошумовая граната даст время на постройку.",
+	"Caretaker": "ПМ, доска и аптечка. Охраняй баррикаду.",
+	"Gatekeeper": "Дробовик и доска. Защищай один вход.",
+	"Site Guard": "Карманный револьвер, гвоздомёт и доска. Строй под прикрытием дыма.",
+	"Wrecker": "Двустволка и два стимулятора для быстрого прорыва.",
+	"Fencer": "ТТ, светошумовая граната и стимулятор. Не останавливайся.",
+	"Pit Fighter": "Револьвер S&W, аптечка и стимулятор.",
+	"Machinist": "Гвоздомёт, дымовая граната и бинт.",
+	"Woodcutter": "Револьвер и стимулятор. Пилу не выдали.",
+	"Street Racer": "Короткий револьвер и два стимулятора. Уходи от погони под дымовой завесой.",
+	"Back Alley": "ПБ, дымовая и светошумовая гранаты. Исчезай быстро.",
+	"Bailiff": "ТТ, стимулятор и бинт.",
+	"Heavy Hitter": "Помповый дробовик, противогаз и слезоточивый газ.",
+	"Sprinter": "ПБ, три стимулятора и дымовая граната.",
+	"War Reporter": "Сними бой на камеру, объяви об этом в мегафон и достань револьвер.",
+	"Party Crasher": "Короткий револьвер, две бутылки пива и светошумовая граната.",
+	"Paparazzi": "Камера, короткий револьвер и две очень яркие вспышки.",
+	"Bartender": "S&W, две бутылки пива и бинт.",
+	"Town Crier": "ПМ, щит и мегафон. Сделай так, чтобы тебя заметили первым.",
+	"Twin Fangs": "Два пистолета, противогаз, дымовая граната и стимулятор.",
+	"Magician": "Револьвер, две дымовые завесы и фокус с исчезновением.",
+	"Office Hero": "Короткий револьвер, аптечка и светошумовая граната. Спаси коллегу.",
+	"Cowboy": "Два разных револьвера и два бинта. Без дыма.",
+	"Last Witness": "Охотничья винтовка, камера и мегафон. Следи за крышами.",
+	"Lag Detector": "С пингом всё хорошо. С боссом — нет. Дистанция до него обновляется раз в 8 с.",
+	"Accountant": "Проверяй HP и щит босса каждые 8 с. Возвратов нет.",
+	"Angry Landlord": "Пора платить за квартиру. Постучи помповым дробовиком.",
+	"Budget Ninja": "АПС и весь бюджет на дымовые гранаты.",
+	"Dental Plan": "Сначала S&W. Про страховку на зубы спросишь потом.",
+	"Wedding Guest": "Две бутылки пива, камера и дробовик. Лови букет.",
+	"Tech Support": "А вы пробовали выключить джаггернаута и включить снова?",
+	"Door Salesman": "Три доски и гвоздомёт. Нет клиентов? Заколоти кому-нибудь дверь.",
+	"Mall Cop": "Щит и мегафон. Для серьёзных переговоров — маленький пистолет.",
+	"Speed Demons Anonymous": "Четыре стимулятора, один короткий револьвер. Ни одного посещённого собрания.",
+	"Family Doctor": "Один дробовик и три аптечки на случай, если диагноз неверный.",
+	"Street DJ": "Две светошумовые гранаты и мегафон. Заявки не принимаю.",
+	"Intern": "Принёс весь медицинский шкаф. Оружие забыл.",
+	"Birthday Clown": "Задувай свечи с безопасного расстояния.",
+	"Pest Control": "Противогаз, две газовые гранаты и крошечный пистолет-пулемёт.",
+	"Grandpa": "Винтовка старше тебя. Пиво тоже.",
+	"Unpaid Actor": "Сними трюк на камеру. Не забудь детонатор.",
+	"Fitness Coach": "Револьвер, два стимулятора и мегафон для мотивации.",
+	"Night Shift": "«Кедр», противогаз, пиво и очень короткий перерыв.",
+	"Kitchen Disaster": "Две зажигательные бутылки. Одна аптечка. Что-то не сходится.",
+	"Pogo Pirate": "Одна нога. В движении раз в 5 с прыгаешь вперёд.",
+	"Jack in the Box": "Присядь на 1 с и встань, чтобы взлететь. Перезарядка: 7 с.",
+	"Narcoleptic": "Стой без движения 6 с — уснёшь на 1,2 с. Не останавливайся.",
+	"Butterfingers": "Когда запас крови впервые упадёт ниже 60, выронишь всё из рук.",
+	"Panic Spring": "Если босс ближе 6 м, тебя отбрасывает от него. Перезарядка: 12 с.",
+	"Boss Magnet": "Босс притягивает тебя с расстояния 4–10 м. Срабатывает раз в 14 с.",
+	"Bad Brakes": "Пробеги 1 с и резко остановись. По инерции проскользишь дальше.",
+	"Human Airbag": "При быстром падении тебя подбрасывает вверх. Это не парашют.",
+	"Loose Pockets": "Потеряешь 5 ед. крови за один такт — выпадет бинт. Всего три бинта.",
+	"Squat Doctor": "Если ранен, три приседания дают эффект аптечки. Три применения.",
+	"Hiccups": "Каждые 11 с из-за икоты подпрыгиваешь вверх и вбок.",
+	"Crouch Rocket": "Присядь на 2 с для зарядки. Встань и беги, чтобы совершить рывок.",
+	"Drama Queen": "Когда босс впервые окажется в пределах 5 м, упадёшь в обморок, а затем отскочишь.",
+	"Organ Donor": "После смерти оставляешь команде аптечку и стимулятор.",
+	"Smoke Will": "В момент смерти срабатывает дымовая граната.",
+	"Marathon Man": "За каждые 35 м бега выпадает стимулятор. Не более двух за жизнь.",
+	"Double Propane": "В начале боя в каждой руке по баллону пропана. Без оружия.",
+	"The Lumberjack": "Бензопила с бесконечным топливом и высокая скорость. Вблизи охотников лечишься и получаешь меньше урона.",
+	"The Bulwark": "РПД с барабаном. Получаешь меньше урона и вышибаешь двери.",
+	"The Fumigator": "ПП «Кипарис». Если охотники рядом, раз в 30 с выпускаешь облако газа.",
+	"The Butcher": "Помповый дробовик. Убийство лечит, перезаряжает оружие и ускоряет тебя.",
+	"The Marksman": "Охотничья винтовка с оптикой. Каждое попадание вызывает небольшой взрыв.",
+	"The Pyromaniac": "Двустволка. Каждый выстрел оставляет на земле огонь.",
+	"The Surgeon": "ПП «Кипарис». При попадании охотника начинает шатать, как пьяного.",
+	"The Spartan": "Штык, двустволка и щит. Удар ногой отбрасывает и оглушает врагов.",
+	"The Gravedigger": "«Девятка» и пистолет. Убитые тобой охотники восстают в виде зомби.",
+	"The Demolisher": "«Гроза» с подствольником и четыре осколочные гранаты. Выкури врагов из укрытия.",
+	"The Terminator": "Пистолет-пулемёт, обрез и один РПГ (выдерни чеку). Убийство перезаряжает оружие.",
+	"The Gambler": "ПП «Кедр» и рулетка. Каждые 10 с получаешь случайный бонус.",
+	"The Twins": "По «Кедру» на каждого. Случайный охотник переходит в SMOG и становится вторым боссом с 200 HP.",
+	"The Executioner": "СВД. Попадание мгновенно убивает, отрывает конечности и отбрасывает тело.",
+	"The Ram": "Кувалда. Беги, вышибай двери и отправляй охотников в полёт ударом ноги.",
+	"The Sentinel": "РПК. После 6 с без урона следующий удар наносит на 80% меньше урона.",
+	"The Phoenix": "«Сайга». Раз за раунд вместо смертельной потери HP у тебя остаётся 15% здоровья.",
+	"The Mender": "ППН. После 5 с без урона восстанавливаешь 8 HP/с. Запас лечения — 200 HP.",
+	"The Sapper": "АКМС. Гранаты и огонь наносят на 75% меньше урона запасу HP босса.",
+	"The Wraith": "ПБ и клинок. Каждые 12 с на 3 с получаешь ускорение и вдвое меньше урона.",
+	"The Hound": "«Сучка». Раз в 8 с находишь ближайшего охотника. Если он в пределах 12 м, ускоряешься.",
+	"The Collector": "АКС. За каждое убийство получаешь 40 ед. щита. Максимум — 120.",
+	"The Vampire": "ПБ и штык. Лечишься на 25% отнятой крови. Каждые 24 с на 6 с доля растёт до 50%. Лимит — 300 HP.",
+	"The Smoke Artist": "«Кипарис». Каждые 18 с скрываешься в дыму и ускоряешься на 4 с.",
+	"The Pub Owner": "Дробовик и разбитая бутылка. Каждые 22 с роняешь две бутылки пива и ускоряешься на 5 с.",
+	"The Pinata": "РПК. При 75%, 50% и 25% HP роняешь медикаменты и ускоряешься на 3 с.",
+	"The Rewinder": "АС «Вал». Через 12 с запоминаешь запас HP, ещё через 6 с возвращаешь до 80 потерянных HP. Цикл повторяется.",
+	"The Traffic Cop": "АКС и дубинка. Через 8 с включается светофор: красный — вдвое меньше урона, зелёный — ускорение. По 4 с.",
+	"The Taxman": "«Сайга» и револьвер. 25% отнятой крови превращается в щит. Максимум — 100.",
+	"The Berserker": "АКМС и молоток. Один раз при 30% HP на 10 с получаешь ускорение и на 40% меньше урона.",
+	"The Bad Santa": "РПД. Каждые 20 с — помощь всем, дым или ускорение на 6 с. Дважды подряд одно и то же не выпадает.",
+	"The Inspector": "ПП-90 и кое-что вместо планшета. Каждый пятый удар не наносит урона.",
+	"The Combo King": "«Сучка». Убийства с интервалом до 10 с лечат на 20, 40, затем 60 HP. Серия даёт ускорение.",
+	"The DJ": "ППС и мегафон. Каждые 12 с басы дают 50 ед. временного щита и ускорение на 3 с."
+}
+
+
+func _class_description(kit: Array) -> String:
+	return CLASS_RU[kit[0]] + "\n" + kit[1]
+
+
+# The catalog uses the existing hunter indices. Gear and role names stay untouched.
+const TIER_NAMES := ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
+const TIER_COLORS := [Color("d9dde4"), Color("81e395"), Color("77bcff"), Color("d0a0ff"), Color("ffd260")]
+const HUNTER_RARITY := [
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  # 001-010
+	0, 0, 0, 2, 0, 0, 1, 4, 2, 2,  # 011-020
+	2, 1, 3, 2, 1, 1, 1, 2, 0, 1,  # 021-030
+	1, 1, 1, 2, 3, 2, 3, 1, 0, 0,  # 031-040
+	1, 0, 1, 0, 0, 2, 3, 1, 0, 0,  # 041-050
+	0, 0, 0, 1, 1, 1, 1, 2, 0, 1,  # 051-060
+	2, 1, 1, 1, 2, 1, 0, 0, 1, 3,  # 061-070
+	2, 1, 1, 1, 0, 1, 1, 0, 0, 2,  # 071-080
+	0, 0, 0, 0, 0, 0, 0, 0, 2, 1,  # 081-090
+	0, 0, 0, 0, 0, 3, 1, 0, 2, 1,  # 091-100
+	2, 3, 2, 0, 0, 0, 0, 0, 1, 2,  # 101-110
+	3, 0, 0, 3, 2, 0, 3, 0, 1, 3,  # 111-120
+	3, 4, 2, 2, 3, 3, 2, 4, 2, 4,  # 121-130
+	2, 4, 3, 4, 4, 3, 4,  # 131-137
+]
+# Relative frequencies per unpinned slot. Preset zero is the legacy deck.
+const TIER_WEIGHTS := [[], [50, 28, 15, 6, 1], [46, 27, 17, 8, 2], [42, 25, 18, 11, 4]]
+var tier_rng := RandomNumberGenerator.new()
+var tier_bags := [[], [], [], [], []]
+var last_deal_mode := -1
+
+
+func _tier_roll(mode: int, ticket: int) -> int:
+	for tier in TIER_NAMES.size():
+		ticket -= int(TIER_WEIGHTS[mode][tier])
+		if ticket < 0:
+			return tier
+	push_error("[JuggernautMod] Invalid rarity ticket or weights")
+	return 0
+
+
+func _tier_card(tier: int, blocked: Array) -> int:
+	# Each tier has at least eight cards. The previous hand + three slots block at most seven.
+	var bag: Array = tier_bags[tier]
+	var eligible: Array = []
+	for id in bag:
+		if not blocked.has(id):
+			eligible.append(id)
+	if eligible.is_empty():
+		bag.clear()
+		for id in HUNTER_RARITY.size():
+			if HUNTER_RARITY[id] == tier:
+				bag.append(id)
+				if not blocked.has(id):
+					eligible.append(id)
+	var pick := int(eligible[tier_rng.randi_range(0, eligible.size() - 1)])
+	bag.erase(pick)
+	return pick
+
+
 func _draw_hunter_cards() -> Array:
+	var mode := int(_tweak_value("rarity"))
+	if mode != last_deal_mode:
+		hunter_deck.clear()
+		for bag in tier_bags:
+			bag.clear()
+		last_deal_mode = mode
 	var draw := []
 	var fresh := hunter_deck.is_empty()
 	if forced_hunter >= 0 and forced_hunter < HUNTER_KITS.size():
 		draw.append(forced_hunter)
 		hunter_deck.erase(forced_hunter)
+		if mode != 0:
+			tier_bags[HUNTER_RARITY[forced_hunter]].erase(forced_hunter)
 	forced_hunter = -1
 	if is_instance_valid(admin_hunter):
 		admin_hunter.select(0)
+	if mode != 0:
+		while draw.size() < 4:
+			var tier := _tier_roll(mode, tier_rng.randi_range(0, 99))
+			draw.append(_tier_card(tier, hunter_offer + draw))
+		return draw
 	while draw.size() < 4:
 		if hunter_deck.is_empty():
 			hunter_deck = range(HUNTER_KITS.size())
@@ -847,16 +1094,23 @@ func _setup_round_ui() -> void:
 	gm.distributed_kit_player_ids.clear()
 	for i in 4:
 		var hk: Array = HUNTER_KITS[hunter_offer[i]]
+		var description := _class_description(hk)
+		var tint := Color.KHAKI
+		if last_deal_mode > 0:
+			var tier := int(HUNTER_RARITY[hunter_offer[i]])
+			description = "[%s] %s" % [TIER_NAMES[tier], description]
+			tint = TIER_COLORS[tier]
 		var jk: Array = JUGG_KITS[offered[i]]
+		var boss_description := _class_description(jk)
 		var hl: Dictionary = _loadout(hk, false)
 		var jl: Dictionary = _loadout(jk, true)
 		gm.loadouts[i] = [hl, jl]  # [Zelenomash, SMOG]
 		for id in gm.get_all_player_ids():
 			var team = gm.get_player_stat(id, "team")
 			if team == JUGG:
-				Network.send(id, gm, "RPC_set_kit_listing", [i, jl, jk[0], jk[1], Color.ORANGE_RED])
+				Network.send(id, gm, "RPC_set_kit_listing", [i, jl, jk[0], boss_description, Color.ORANGE_RED])
 			elif team == HUNTER:
-				Network.send(id, gm, "RPC_set_kit_listing", [i, hl, hk[0], hk[1], Color.KHAKI])
+				Network.send(id, gm, "RPC_set_kit_listing", [i, hl, hk[0], description, tint])
 	for id in gm.get_all_player_ids():
 		var team = gm.get_player_stat(id, "team")
 		if team != HUNTER and team != JUGG:
@@ -1117,6 +1371,7 @@ func _start_round() -> void:
 		_propane_issue(participant)
 	comeback_done = false
 	round_clock = 0.0
+	_rare_plan(rare_rng.randi_range(0, 99), rare_rng.randf())
 	jugg_kills = 0
 	last_fallen = ""
 	slayer = ""
@@ -1753,8 +2008,120 @@ func _physics_process(delta: float) -> void:
 			return
 		_comeback()
 	round_clock += delta
-	if not last_stand and _time_left() <= 60.0:
+	var left := _time_left() if not last_stand else 0.0
+	if not last_stand and left <= 60.0:
 		_start_last_stand()
+	if rare_due >= 0.0:
+		_rare_tick(left)
+	elif not rare_news.is_empty() and (last_stand or left <= 90.0):
+		rare_news = ""
+
+
+# One roll per round, never one roll per physics frame. Only a successful drop
+# carries the rest flag through _reset_hp into the next round.
+const RARE_NEWS := {
+	"bandage": "FIRST AID: A SPARE BANDAGE WAS LEFT BEHIND.",
+	"beer": "HAPPY HOUR: SOMEONE LEFT A BEER ON THE MAP.",
+	"gasmask": "LOST AND FOUND: A SPARE GAS MASK IS UP FOR GRABS."
+}
+var rare_rng := RandomNumberGenerator.new()
+var rare_due := -1.0
+var rare_rest := false
+var rare_news := ""
+var rare_expires := -1.0
+
+
+func _rare_cancel() -> void:
+	rare_due = -1.0
+	rare_news = ""
+	rare_expires = -1.0
+
+
+func _rare_plan(roll: int, timing: float) -> void:
+	_rare_cancel()
+	if rare_rest:
+		rare_rest = false
+		return
+	if not Network.is_host or game_ended or gm.current_phase != PH.INGAME or last_stand:
+		return
+	if roll >= int(_tweak_value("rare_events")) or round_seconds <= 180:
+		return
+	rare_due = lerpf(90.0, minf(150.0, float(round_seconds) - 91.0), timing)
+
+
+func _rare_spot(anchors: Array, occupied: Array):
+	# Use only clear map markers over a solid floor. No fallback on top of players.
+	var candidates := anchors.duplicate()
+	for attempt in mini(12, candidates.size()):
+		var marker = candidates.pop_at(rare_rng.randi_range(0, candidates.size() - 1))
+		if not is_instance_valid(marker) or not (marker is Node3D) or not marker.is_inside_tree():
+			continue
+		var a: Vector3 = marker.global_position
+		var hit := _ray(a + Vector3.UP, a + Vector3.DOWN * 3.0, RAY_SOLID, [])
+		if hit.is_empty() or hit.normal.y < 0.85 or not (hit.collider is StaticBody3D or hit.collider is GridMap):
+			continue
+		var pos: Vector3 = hit.position + Vector3.UP * 0.35
+		var clear := true
+		for player_pos in occupied:
+			if pos.distance_squared_to(player_pos) < 64.0:
+				clear = false
+				break
+		if not clear:
+			continue
+		var shape := SphereShape3D.new()
+		shape.radius = 0.3
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = shape
+		q.transform = Transform3D(Basis.IDENTITY, pos)
+		if get_viewport().world_3d.direct_space_state.intersect_shape(q, 1).is_empty():
+			return pos
+	return null
+
+
+func _rare_tick(left: float) -> void:
+	if rare_due < 0.0:
+		return
+	if not Network.is_host or game_ended or gm.current_phase != PH.INGAME or last_stand or left <= 90.0:
+		_rare_cancel()
+		return
+	if round_clock < rare_due:
+		return
+	rare_due = -1.0
+	if gm.level == null or int(_tweak_value("rare_events")) == 0:
+		return
+	var anchors: Array = []
+	for group in [gm.level.random_spawnpoints, gm.level.bandit_spawnpoints, gm.level.police_spawnpoints]:
+		if is_instance_valid(group):
+			anchors.append_array(group.get_children())
+	var occupied: Array = []
+	for human in Globals.get_all_humans():
+		if is_instance_valid(human) and is_instance_valid(human.hips):
+			occupied.append(human.hips.global_position)
+	var pos = _rare_spot(anchors, occupied)
+	if pos == null:
+		return
+	var item: String = _tweak_value("rare_kind")
+	if item == "mixed":
+		item = RARE_NEWS.keys()[rare_rng.randi_range(0, RARE_NEWS.size() - 1)]
+	if not RARE_NEWS.has(item) or not Globals.object_list.has(item):
+		return
+	var drop = Globals.spawn_object(item, Network.steam_id, pos)
+	if not is_instance_valid(drop):
+		return
+	rare_rest = true
+	if banner_on:
+		rare_news = RARE_NEWS[item]
+		rare_expires = round_clock + minf(18.0, left - 90.0)
+	_log("RARE pickup: %s at %s" % [item, pos])
+
+
+func _rare_headline() -> String:
+	# Replace one ordinary filler line; never enqueue a separate announcement.
+	var text := rare_news
+	rare_news = ""
+	if round_clock >= rare_expires or last_stand or game_ended or not banner_on or gm.current_phase != PH.INGAME:
+		return ""
+	return text
 
 
 # The scrolling strip at the top is the game's own announcement banner, so everybody sees it.
@@ -1770,6 +2137,10 @@ func _news(delta: float) -> void:
 	if cm.announcing or not cm.announcement_queue.is_empty() or now - last_news < 12.0:
 		return
 	last_news = now
+	var headline := _rare_headline()
+	if not headline.is_empty():
+		_news_text(headline)
+		return
 	var text: String
 	if randf() < 0.5:
 		text = "%s %s" % [TAGS.pick_random(), HEADLINES.pick_random()]
@@ -1788,6 +2159,12 @@ const TWEAKS := [
 		"values": [0.0, 0.7, 1.0, 1.4], "shows": ["Off", "Light", "Normal", "Strong"], "later": false},
 	{"key": "hp_display", "title": "HP feedback", "tip": "Persistent personal HP display. Alerts at 50%, 25% and 10%. Cash is unchanged.",
 		"values": [0, 1, 2, 3], "shows": ["Chat", "Bar + alerts", "Bar only", "Numbers + alerts"], "later": false},
+	{"key": "rarity", "title": "Class rarity", "tip": "Hunter cards only. Classic: equal deck. Standard / Boosted / Party: 1% / 2% / 4% Legendary per random slot. No stat changes.",
+		"values": [0, 1, 2, 3], "shows": ["Classic", "Standard", "Boosted", "Party"], "later": true},
+	{"key": "rare_events", "title": "Rare events", "tip": "One optional pickup at most. The next round stays quiet. Off also cancels a pending event.",
+		"values": [0, 10, 20, 30], "shows": ["Off", "10%", "20%", "30%"], "later": true},
+	{"key": "rare_kind", "title": "Event pickup", "tip": "A single item on the map. No forced equipment, player effects or extra announcements.",
+		"values": ["bandage", "mixed", "beer", "gasmask"], "shows": ["Bandage", "Random", "Beer", "Gas mask"], "later": false},
 	{"key": "scale", "title": "Armour per survivor", "tip": "Extra torso armour for every hunter (up to ten).",
 		"values": [1.5, 3.0, 4.5, 6.0], "shows": ["Less", "Normal", "More", "Lots"], "later": true},
 	{"key": "helmet", "title": "Helmet strength", "tip": "How much headshot damage his helmet soaks before it is shot off.",
@@ -1815,7 +2192,7 @@ func _tweak(key: String) -> Dictionary:
 
 
 func _default_level(key: String) -> int:
-	return 3 if key == "impact" else (1 if key == "boss_hp" else 2)
+	return 3 if key in ["impact", "rare_events"] else (1 if key == "boss_hp" else 2)
 
 
 func _load_tweaks() -> void:
@@ -1864,6 +2241,8 @@ func _tweak_text(key: String) -> String:
 
 func _tweak_changed(value: float, key: String) -> void:
 	tweak_levels[key] = int(value)
+	if key == "rare_events" and int(value) == 1:
+		_rare_cancel()
 	_apply_tweaks()
 	_save_tweaks()
 	tweak_labels[key][1].text = _tweak_text(key)
@@ -1933,6 +2312,7 @@ var hp_limit := 1000
 var intel_clock := 0.0
 
 func _reset_hp() -> void:
+	_rare_cancel()
 	propane_round += 1
 	propane_issued.clear()
 	quirk_lives.clear()
@@ -4150,16 +4530,7 @@ func _make_admin():
 	_admin_button(row, "Make them the next Juggernaut", "They become the Juggernaut when the next round starts.", "next_jugg")
 	_admin_button(row, "Kill them now", "Instantly kills a hunter. Bosses are protected.", "kill")
 
-	_admin_header(box, "NEXT JUGGERNAUT CLASS (next round only)")
-	admin_class = OptionButton.new()
-	admin_class.tooltip_text = "Skips the class cards: the Juggernaut is simply given this class next round."
-	_style_control(admin_class)
-	admin_class.get_popup().add_theme_font_size_override("font_size", 13)
-	admin_class.add_item("Normal: pick from 4 random classes")
-	for kit in JUGG_KITS:
-		admin_class.add_item("Give the Juggernaut: " + kit[0])
-	admin_class.item_selected.connect(_admin_class_selected)
-	box.add_child(admin_class)
+	_make_boss_selector(box)
 	_make_hunter_selector(box)
 
 	_admin_header(box, "TWEAKS (sliders 1 to 4, saved between games)")
@@ -4228,6 +4599,21 @@ func _admin_player_selected(index: int) -> void:
 	admin_target = admin_players.get_item_metadata(index)
 
 
+func _make_boss_selector(box: VBoxContainer) -> void:
+	_admin_header(box, "NEXT JUGGERNAUT CLASS (next round only)")
+	admin_class = OptionButton.new()
+	admin_class.tooltip_text = "Skips the class cards: the Juggernaut is simply given this class next round."
+	_style_control(admin_class)
+	admin_class.get_popup().add_theme_font_size_override("font_size", 13)
+	admin_class.add_item("Normal: pick from 4 random classes")
+	for i in JUGG_KITS.size():
+		var kit: Array = JUGG_KITS[i]
+		admin_class.add_item("Give the Juggernaut: " + kit[0])
+		admin_class.get_popup().set_item_tooltip(i + 1, _class_description(kit))
+	admin_class.item_selected.connect(_admin_class_selected)
+	box.add_child(admin_class)
+
+
 func _make_hunter_selector(box: VBoxContainer) -> void:
 	_admin_header(box, "NEXT HUNTER CARD (one round)")
 	admin_hunter = OptionButton.new()
@@ -4236,11 +4622,11 @@ func _make_hunter_selector(box: VBoxContainer) -> void:
 	var popup := admin_hunter.get_popup()
 	popup.max_size = Vector2i(0, 420)
 	popup.add_theme_font_size_override("font_size", 13)
-	admin_hunter.add_item("Normal: draw 4 from the deck")
+	admin_hunter.add_item("Normal: draw 4 cards")
 	for i in HUNTER_KITS.size():
 		var kit: Array = HUNTER_KITS[i]
-		admin_hunter.add_item("%03d  %s" % [i + 1, kit[0]])
-		popup.set_item_tooltip(i + 1, kit[1])
+		admin_hunter.add_item("%03d  %s  [%s]" % [i + 1, kit[0], TIER_NAMES[HUNTER_RARITY[i]]])
+		popup.set_item_tooltip(i + 1, _class_description(kit))
 	admin_hunter.item_selected.connect(_admin_hunter_selected)
 	box.add_child(admin_hunter)
 	admin_hunter.select(forced_hunter + 1)
@@ -4256,6 +4642,8 @@ func _admin_class_selected(index: int) -> void:
 
 func _admin_banner_toggled(pressed: bool) -> void:
 	banner_on = pressed
+	if not pressed:
+		rare_news = ""
 
 
 func _admin_message(text: String, line: LineEdit) -> void:

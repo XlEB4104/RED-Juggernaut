@@ -1,5 +1,5 @@
 RED Juggernaut
-Version 2.6.2 • Standard Procedures 1.0.10
+Version 2.6.5 • Standard Procedures 1.0.10
 Latest release: https://github.com/XlEB4104/RED-Juggernaut/releases/latest/download/RED-Juggernaut.zip
 
 Original mod: Juggernaut - Modded Gamemode by RED (REDprocedure on Nexus Mods).
@@ -10,18 +10,66 @@ Thanks to RED for the original mode, its mechanics and the source code.
 No Melee: the mod no longer gives hunters melee weapons, including the drill
 and saw. This does not affect fists or items found on the map.
 
-Version 2.6.2 supports 32 players, 137 hunter classes, 34 boss classes and a
+Version 2.6.5 supports 32 players, 137 hunter classes, 34 boss classes and a
 private HP bar. Use F7 → HP feedback to choose the display and F7 → Hit shake
 to set camera movement on impact. The defaults are Bar + alerts and Normal.
 The display accounts for The Collector’s shield, The Phoenix’s survival ability
 and The Mender’s healing. It shows remaining HP, not HP plus shield points.
 
-Updating from 2.0–2.6.1: close the game, back up the old mods\Juggernaut
+Updating from 2.0–2.6.4: close the game, back up the old mods\Juggernaut
 folder outside the game directory and replace it with the one from the ZIP.
 If both [autoload] entries are already present, leave override.cfg unchanged.
 For a first installation or a switch from another mod, see HOST INSTALLATION.
 
-NEW CLASS • F7 → NEXT HUNTER CARD → 137  Double Propane
+BILINGUAL CARDS • 2.6.5
+
+All 137 hunter and 34 boss cards show the Russian description above the original English
+text. In F7, hover over a class in Next Hunter Card or Next Juggernaut Class to read both
+versions. Class names are unchanged.
+
+HUNTER RARITY • 2.6.4
+
+Choose a draw mode in F7 → Class rarity. Standard is the default. The table shows the odds for
+one random slot, not the whole set of four or a specific hunter. The game draws a rarity first,
+then a class from that tier.
+
+Rarity      Color         Classes    Standard   Boosted    Party
+Common      gray               55         50%       46%      42%
+Uncommon    green              33         28%       27%      25%
+Rare        blue               25         15%       17%      18%
+Epic        purple             16          6%        8%      11%
+Legendary   gold                8          1%        2%       4%
+
+Legendary: Hobo, Jack in the Box, Human Airbag, Squat Doctor, Crouch Rocket, Organ Donor, Smoke
+Will, Double Propane.
+
+Each card has a color and a rarity label in its description. Rarity does not change equipment,
+health or abilities. All four classes are distinct. Random draws exclude the previous round’s
+cards. The host can still pin any class in the first slot via Next Hunter Card, even if it just
+appeared.
+
+Classic restores the original shared deck and card colors without rarity labels. The setting is
+saved and takes effect on the next deal. Boss selection and event frequency are unchanged.
+
+RARE EVENTS • 2.6.3
+
+At most one item can appear at a clear spot on the map: a bandage, a beer or a gas mask.
+Picking it up is optional. The event does not change anyone’s health, controls, weapons or
+position. Class abilities and normal supply drops are unchanged.
+
+Set F7 → Rare events to Off, 10%, 20% (default) or 30%. The host rolls once at round start.
+After a successful drop, the next round is skipped. Off immediately cancels a pending drop
+without removing an existing pickup. Other frequency changes apply next round.
+
+The drop is scheduled 90–150 seconds into combat. It requires more than 90 seconds left and
+cannot trigger during Last Stand. If no clear spot is available at least 8 m from players,
+the event is skipped. When the news ticker is enabled, a short hint may replace one regular
+headline. There is no extra announcement.
+
+F7 → Event pickup: Random (default), Bandage, Beer or Gas mask. Both settings persist
+between sessions. Changing the pickup does not increase the chance of an event.
+
+CLASS FROM 2.6.2 • F7 → NEXT HUNTER CARD → 137  Double Propane
 The host pins this card in the first slot for the next round. Hunters must
 pick it themselves. Start with a propane tank in each hand and no weapon.
 
@@ -89,9 +137,9 @@ only the actual HP lost after the survival ability triggers counts.
 Version 2.6 added 16 hunters without renumbering the first 120. The directory
 at the end lists all 137 loadouts. Numbers match the F7 menu.
 
-All hunters choose from the same four cards. With normal draws, the deck deals
+All hunters choose from the same four cards. In Classic mode, the deck deals
 all 137 classes without repeats over 35 rounds. On round 35, three cards come
-from the next shuffled deck. Kamikaze appears as often as any other class.
+from the next shuffled deck. All classes are equally likely in Classic.
 Restarting the mode creates a fresh deck.
 
 To try a particular hunter, choose F7 → NEXT HUNTER CARD before the next draw.
@@ -253,197 +301,197 @@ Weapons and items are listed without standard spare magazines.
 Farmer and Amputee have identical gear, but Amputee starts with one leg missing.
 
 ORIGINAL HOST HP 2.1 CLASSES
-001  Scout — Kedr, bandage.
-002  Sheriff — revolver, plank, bandage.
-003  Medic — PM, stimulant ×2, medkit ×2, bandage ×2.
-004  Handyman — nail gun, bandage ×2.
-005  Hunter — hunting rifle, bandage.
-006  Arsonist — APS, Molotov cocktail, bandage.
-007  Gunslinger — revolver ×2, bandage.
-008  Brawler — snub-nose revolver, bandage ×2, stimulant.
-009  Patrolman — PM, bandage.
-010  Vagabond — S&W revolver, bandage, stimulant.
-011  Farmer — TOZ, bandage.
-012  Journalist — snub-nose revolver, camera, bandage.
-013  Plumber — S&W revolver, bandage.
-014  Kamikaze — duffel bag.
-015  Enforcer — PM, shield, bandage.
-016  Loudmouth — PM, megaphone, bandage.
-017  Vape Addict — PB, smoke grenade ×4.
-018  Hobo — snub-nose revolver, case of beer.
-019  Smuggler — revolver, duffel bag.
-020  Trapper — PM, tripwire, bandage.
-021  Amputee — TOZ, bandage.
-022  Tracker — PB, smoke grenade, bandage.
-023  Analyst — TT, camera, bandage.
-024  Paramedic — shield, medkit ×2, stimulant.
-025  Smokejumper — APS, gas mask, smoke grenade ×2.
-026  Breacher — pump-action shotgun, flashbang, bandage.
-027  Riot Cop — snub-nose revolver, shield, flashbang.
-028  Saboteur — PB, charge, detonator.
-029  Hazmat — PM, gas mask, tear gas, bandage.
-030  Duelist — TT, revolver, stimulant.
-031  Carpenter — nail gun, plank ×2, bandage.
-032  Ranger — hunting rifle, smoke grenade.
-033  Rescuer — Kedr, medkit, smoke grenade.
+001  Scout — [Common] Kedr, bandage.
+002  Sheriff — [Common] revolver, plank, bandage.
+003  Medic — [Common] PM, stimulant ×2, medkit ×2, bandage ×2.
+004  Handyman — [Common] nail gun, bandage ×2.
+005  Hunter — [Common] hunting rifle, bandage.
+006  Arsonist — [Common] APS, Molotov cocktail, bandage.
+007  Gunslinger — [Common] revolver ×2, bandage.
+008  Brawler — [Common] snub-nose revolver, bandage ×2, stimulant.
+009  Patrolman — [Common] PM, bandage.
+010  Vagabond — [Common] S&W revolver, bandage, stimulant.
+011  Farmer — [Common] TOZ, bandage.
+012  Journalist — [Common] snub-nose revolver, camera, bandage.
+013  Plumber — [Common] S&W revolver, bandage.
+014  Kamikaze — [Rare] duffel bag.
+015  Enforcer — [Common] PM, shield, bandage.
+016  Loudmouth — [Common] PM, megaphone, bandage.
+017  Vape Addict — [Uncommon] PB, smoke grenade ×4.
+018  Hobo — [Legendary] snub-nose revolver, case of beer.
+019  Smuggler — [Rare] revolver, duffel bag.
+020  Trapper — [Rare] PM, tripwire, bandage.
+021  Amputee — [Rare] TOZ, bandage.
+022  Tracker — [Uncommon] PB, smoke grenade, bandage.
+023  Analyst — [Epic] TT, camera, bandage.
+024  Paramedic — [Rare] shield, medkit ×2, stimulant.
+025  Smokejumper — [Uncommon] APS, gas mask, smoke grenade ×2.
+026  Breacher — [Uncommon] pump-action shotgun, flashbang, bandage.
+027  Riot Cop — [Uncommon] snub-nose revolver, shield, flashbang.
+028  Saboteur — [Rare] PB, charge, detonator.
+029  Hazmat — [Common] PM, gas mask, tear gas, bandage.
+030  Duelist — [Uncommon] TT, revolver, stimulant.
+031  Carpenter — [Uncommon] nail gun, plank ×2, bandage.
+032  Ranger — [Uncommon] hunting rifle, smoke grenade.
+033  Rescuer — [Uncommon] Kedr, medkit, smoke grenade.
 
 RECON AND SURVEILLANCE
-034  Watchman — S&W revolver, flashbang, bandage.
-035  Spotter — PM, camera, smoke grenade.
-036  Lookout — snub-nose revolver, gas mask.
-037  Profiler — PB, camera, bandage.
-038  Pathfinder — PPN, flashbang, smoke grenade.
-039  Night Courier — PB, stimulant, smoke grenade.
-040  Bushwhacker — TOZ, gas mask, bandage.
+034  Watchman — [Rare] S&W revolver, flashbang, bandage.
+035  Spotter — [Epic] PM, camera, smoke grenade.
+036  Lookout — [Rare] snub-nose revolver, gas mask.
+037  Profiler — [Epic] PB, camera, bandage.
+038  Pathfinder — [Uncommon] PPN, flashbang, smoke grenade.
+039  Night Courier — [Common] PB, stimulant, smoke grenade.
+040  Bushwhacker — [Common] TOZ, gas mask, bandage.
 
 RIFLEMEN AND ASSAULT
-041  Pointman — Kiparis, flashbang.
-042  Reservist — PPS, bandage ×2.
-043  Outrider — Kiparis, smoke grenade.
-044  Militiaman — PPS-43, bandage.
-045  Locksmith — pump-action shotgun, stimulant.
-046  Poacher — hunting rifle, snub-nose revolver, bandage.
-047  Stormtrooper — Saiga, bandage.
-048  Rail Guard — TOZ, TT, flashbang.
-049  Plainclothes — APS, bandage.
-050  Pursuer — Kedr, stimulant.
+041  Pointman — [Uncommon] Kiparis, flashbang.
+042  Reservist — [Common] PPS, bandage ×2.
+043  Outrider — [Uncommon] Kiparis, smoke grenade.
+044  Militiaman — [Common] PPS-43, bandage.
+045  Locksmith — [Common] pump-action shotgun, stimulant.
+046  Poacher — [Rare] hunting rifle, snub-nose revolver, bandage.
+047  Stormtrooper — [Epic] Saiga, bandage.
+048  Rail Guard — [Uncommon] TOZ, TT, flashbang.
+049  Plainclothes — [Common] APS, bandage.
+050  Pursuer — [Common] Kedr, stimulant.
 
 MEDICAL AND SUPPLY
-051  Field Nurse — snub-nose revolver, medkit ×2, smoke grenade.
-052  Trauma Tech — medkit ×2, bandage ×2.
-053  Pharmacist — PM, stimulant ×3, bandage.
-054  Lifeguard — S&W revolver, medkit, stimulant, flashbang.
-055  Red Cross — PB, medkit, bandage ×2, gas mask.
-056  Supply Clerk — TT, PM ammo, Kedr ammo, APS ammo, medkit.
-057  Ammo Runner — Kedr, Kiparis ammo, PPS ammo.
-058  Quartermaster — revolver, hunting rifle ammo, pump-action shotgun ammo, TOZ ammo, bandage.
-059  Stretcher Bearer — PM, smoke grenade ×2, medkit, stimulant.
-060  Fire Marshal — TOZ, gas mask, medkit, smoke grenade.
+051  Field Nurse — [Common] snub-nose revolver, medkit ×2, smoke grenade.
+052  Trauma Tech — [Common] medkit ×2, bandage ×2.
+053  Pharmacist — [Common] PM, stimulant ×3, bandage.
+054  Lifeguard — [Uncommon] S&W revolver, medkit, stimulant, flashbang.
+055  Red Cross — [Uncommon] PB, medkit, bandage ×2, gas mask.
+056  Supply Clerk — [Uncommon] TT, PM ammo, Kedr ammo, APS ammo, medkit.
+057  Ammo Runner — [Uncommon] Kedr, Kiparis ammo, PPS ammo.
+058  Quartermaster — [Rare] revolver, hunting rifle ammo, pump-action shotgun ammo, TOZ ammo, bandage.
+059  Stretcher Bearer — [Common] PM, smoke grenade ×2, medkit, stimulant.
+060  Fire Marshal — [Uncommon] TOZ, gas mask, medkit, smoke grenade.
 
 AREA CONTROL
-061  Grenadier — TT, frag grenade, bandage.
-062  Firestarter — snub-nose revolver, Molotov cocktail, smoke grenade.
-063  Disruptor — PM, flashbang ×2, smoke grenade.
-064  Fog Machine — PB, smoke grenade ×3.
-065  Gas Warden — gas mask, tear gas ×2.
-066  Firebug — TT, Molotov cocktail ×2, bandage.
-067  Diversionist — revolver, megaphone, flashbang, smoke grenade.
-068  Tunnel Rat — TOZ, gas mask, tear gas.
-069  Flash Courier — snub-nose revolver, flashbang ×2, stimulant.
-070  Demolition Crew — PM, charge, detonator, smoke grenade.
+061  Grenadier — [Rare] TT, frag grenade, bandage.
+062  Firestarter — [Uncommon] snub-nose revolver, Molotov cocktail, smoke grenade.
+063  Disruptor — [Uncommon] PM, flashbang ×2, smoke grenade.
+064  Fog Machine — [Uncommon] PB, smoke grenade ×3.
+065  Gas Warden — [Rare] gas mask, tear gas ×2.
+066  Firebug — [Uncommon] TT, Molotov cocktail ×2, bandage.
+067  Diversionist — [Common] revolver, megaphone, flashbang, smoke grenade.
+068  Tunnel Rat — [Common] TOZ, gas mask, tear gas.
+069  Flash Courier — [Uncommon] snub-nose revolver, flashbang ×2, stimulant.
+070  Demolition Crew — [Epic] PM, charge, detonator, smoke grenade.
 
 SHIELDS AND FORTIFICATIONS
-071  Shield Medic — PM, shield, medkit.
-072  Vanguard — TT, shield, flashbang.
-073  Gladiator — S&W revolver, shield, stimulant, bandage.
-074  Wall — S&W revolver, shield, gas mask.
-075  Escort — PB, shield, smoke grenade.
-076  Foreman — nail gun, plank ×3, bandage.
-077  Boarding Crew — nail gun, plank ×2, flashbang.
-078  Caretaker — PM, plank, medkit.
-079  Gatekeeper — TOZ, plank, bandage.
-080  Site Guard — snub-nose revolver, nail gun, plank, smoke grenade.
+071  Shield Medic — [Rare] PM, shield, medkit.
+072  Vanguard — [Uncommon] TT, shield, flashbang.
+073  Gladiator — [Uncommon] S&W revolver, shield, stimulant, bandage.
+074  Wall — [Uncommon] S&W revolver, shield, gas mask.
+075  Escort — [Common] PB, shield, smoke grenade.
+076  Foreman — [Uncommon] nail gun, plank ×3, bandage.
+077  Boarding Crew — [Uncommon] nail gun, plank ×2, flashbang.
+078  Caretaker — [Common] PM, plank, medkit.
+079  Gatekeeper — [Common] TOZ, plank, bandage.
+080  Site Guard — [Rare] snub-nose revolver, nail gun, plank, smoke grenade.
 
 LIGHT LOADOUTS AND MOBILITY
-081  Wrecker — TOZ, stimulant ×2, bandage.
-082  Fencer — TT, flashbang, stimulant.
-083  Pit Fighter — S&W revolver, medkit, stimulant.
-084  Machinist — nail gun, smoke grenade, bandage.
-085  Woodcutter — revolver, stimulant, bandage.
-086  Street Racer — snub-nose revolver, stimulant ×2, smoke grenade.
-087  Back Alley — PB, smoke grenade, flashbang.
-088  Bailiff — TT, stimulant, bandage.
-089  Heavy Hitter — pump-action shotgun, gas mask, tear gas.
-090  Sprinter — PB, stimulant ×3, smoke grenade.
+081  Wrecker — [Common] TOZ, stimulant ×2, bandage.
+082  Fencer — [Common] TT, flashbang, stimulant.
+083  Pit Fighter — [Common] S&W revolver, medkit, stimulant.
+084  Machinist — [Common] nail gun, smoke grenade, bandage.
+085  Woodcutter — [Common] revolver, stimulant, bandage.
+086  Street Racer — [Common] snub-nose revolver, stimulant ×2, smoke grenade.
+087  Back Alley — [Common] PB, smoke grenade, flashbang.
+088  Bailiff — [Common] TT, stimulant, bandage.
+089  Heavy Hitter — [Rare] pump-action shotgun, gas mask, tear gas.
+090  Sprinter — [Uncommon] PB, stimulant ×3, smoke grenade.
 
 UNUSUAL ROLES
-091  War Reporter — revolver, camera, megaphone.
-092  Party Crasher — snub-nose revolver, beer ×2, flashbang.
-093  Paparazzi — snub-nose revolver, camera, flashbang ×2.
-094  Bartender — S&W revolver, beer ×2, bandage.
-095  Town Crier — PM, megaphone, shield.
-096  Twin Fangs — PM, PB, gas mask, smoke grenade, stimulant.
-097  Magician — revolver, smoke grenade ×2, flashbang.
-098  Office Hero — snub-nose revolver, medkit, flashbang.
-099  Cowboy — S&W revolver, snub-nose revolver, bandage ×2.
-100  Last Witness — hunting rifle, camera, megaphone.
+091  War Reporter — [Common] revolver, camera, megaphone.
+092  Party Crasher — [Common] snub-nose revolver, beer ×2, flashbang.
+093  Paparazzi — [Common] snub-nose revolver, camera, flashbang ×2.
+094  Bartender — [Common] S&W revolver, beer ×2, bandage.
+095  Town Crier — [Common] PM, megaphone, shield.
+096  Twin Fangs — [Epic] PM, PB, gas mask, smoke grenade, stimulant.
+097  Magician — [Uncommon] revolver, smoke grenade ×2, flashbang.
+098  Office Hero — [Common] snub-nose revolver, medkit, flashbang.
+099  Cowboy — [Rare] S&W revolver, snub-nose revolver, bandage ×2.
+100  Last Witness — [Uncommon] hunting rifle, camera, megaphone.
 
 PARTY LOADOUTS
-101  Lag Detector — snub-nose revolver, camera, smoke grenade. Every 8 s, learns the distance to the nearest boss.
-102  Accountant — PM, camera, bandage. Every 8 s, sees the nearest boss’s HP and shield points.
-103  Angry Landlord — pump-action shotgun, megaphone, plank, bandage.
-104  Budget Ninja — APS, smoke grenade ×3.
-105  Dental Plan — S&W revolver, medkit, bandage.
-106  Wedding Guest — TOZ, beer ×2, camera.
-107  Tech Support — PM, flashbang, smoke grenade, bandage.
-108  Door Salesman — nail gun, plank ×3.
-109  Mall Cop — snub-nose revolver, shield, megaphone, bandage.
-110  Speed Demons Anonymous — snub-nose revolver, stimulant ×4.
-111  Family Doctor — pump-action shotgun, medkit ×3.
-112  Street DJ — TT, megaphone, flashbang ×2.
-113  Intern — medkit ×2, stimulant, bandage.
-114  Birthday Clown — revolver, Molotov cocktail, beer, camera.
-115  Pest Control — Kiparis, gas mask, tear gas ×2.
-116  Grandpa — hunting rifle, beer, bandage.
-117  Unpaid Actor — PB, camera, charge, detonator.
-118  Fitness Coach — revolver, megaphone, stimulant ×2.
-119  Night Shift — Kedr, gas mask, beer, smoke grenade.
-120  Kitchen Disaster — TT, Molotov cocktail ×2, smoke grenade, medkit.
+101  Lag Detector — [Rare] snub-nose revolver, camera, smoke grenade. Every 8 s, learns the distance to the nearest boss.
+102  Accountant — [Epic] PM, camera, bandage. Every 8 s, sees the nearest boss’s HP and shield points.
+103  Angry Landlord — [Rare] pump-action shotgun, megaphone, plank, bandage.
+104  Budget Ninja — [Common] APS, smoke grenade ×3.
+105  Dental Plan — [Common] S&W revolver, medkit, bandage.
+106  Wedding Guest — [Common] TOZ, beer ×2, camera.
+107  Tech Support — [Common] PM, flashbang, smoke grenade, bandage.
+108  Door Salesman — [Common] nail gun, plank ×3.
+109  Mall Cop — [Uncommon] snub-nose revolver, shield, megaphone, bandage.
+110  Speed Demons Anonymous — [Rare] snub-nose revolver, stimulant ×4.
+111  Family Doctor — [Epic] pump-action shotgun, medkit ×3.
+112  Street DJ — [Common] TT, megaphone, flashbang ×2.
+113  Intern — [Common] medkit ×2, stimulant, bandage.
+114  Birthday Clown — [Epic] revolver, Molotov cocktail, beer, camera.
+115  Pest Control — [Rare] Kiparis, gas mask, tear gas ×2.
+116  Grandpa — [Common] hunting rifle, beer, bandage.
+117  Unpaid Actor — [Epic] PB, camera, charge, detonator.
+118  Fitness Coach — [Common] revolver, megaphone, stimulant ×2.
+119  Night Shift — [Uncommon] Kedr, gas mask, beer, smoke grenade.
+120  Kitchen Disaster — [Epic] TT, Molotov cocktail ×2, smoke grenade, medkit.
 
 HUNTERS WITH QUIRKS • HUNTER CHAOS
 
-121  Pogo Pirate — TOZ, bandage, stimulant, smoke grenade.
+121  Pogo Pirate — [Epic] TOZ, bandage, stimulant, smoke grenade.
      Loses one leg like Amputee. Hops forward every 5 s while moving.
 
-122  Jack in the Box — Kedr, gas mask, flashbang.
+122  Jack in the Box — [Legendary] Kedr, gas mask, flashbang.
      Crouch for 1 s and stand up to launch yourself into the air. Cooldown: 7 s.
 
-123  Narcoleptic — PPS-43, medkit, stimulant, smoke grenade.
+123  Narcoleptic — [Rare] PPS-43, medkit, stimulant, smoke grenade.
      Stand still for 6 s to fall asleep for 1.2 s. You stay awake for 8 s after waking up.
 
-124  Butterfingers — TT, stimulant, medkit, bandage.
+124  Butterfingers — [Rare] TT, stimulant, medkit, bandage.
      Drops held items the first time blood falls below 60.
 
-125  Panic Spring — snub-nose revolver, smoke grenade ×2, bandage.
+125  Panic Spring — [Epic] snub-nose revolver, smoke grenade ×2, bandage.
      Bounces away when a boss gets closer than 6 m. Cooldown: 12 s.
 
-126  Boss Magnet — pump-action shotgun, shield, bandage.
+126  Boss Magnet — [Epic] pump-action shotgun, shield, bandage.
      At 4–10 m, the boss pulls you closer. That shield will come in handy. Cooldown: 14 s.
 
-127  Bad Brakes — PM, stimulant ×2, smoke grenade.
+127  Bad Brakes — [Rare] PM, stimulant ×2, smoke grenade.
      After running for 1 s, stopping abruptly sends you sliding forward. Cooldown: 6 s.
 
-128  Human Airbag — PB, gas mask, medkit, smoke grenade.
+128  Human Airbag — [Legendary] PB, gas mask, medkit, smoke grenade.
      Gives you an upward push during a fast fall, at most once every 8 s. A soft landing is not
      guaranteed.
 
-129  Loose Pockets — nail gun, bandage ×2, stimulant.
+129  Loose Pockets — [Rare] nail gun, bandage ×2, stimulant.
      Losing 5 units of blood in one check drops a bandage. Up to three drops per life, at least 3 s
      apart.
 
-130  Squat Doctor — TT, medkit ×2, gas mask.
+130  Squat Doctor — [Legendary] TT, medkit ×2, gas mask.
      Complete three squats while wounded to trigger a burst of medkit healing. Three charges per
      life. Cooldown: 6 s.
 
-131  Hiccups — S&W revolver, beer, smoke grenade, bandage.
+131  Hiccups — [Rare] S&W revolver, beer, smoke grenade, bandage.
      Hiccups and hops sideways every 11 s, alternating left and right.
 
-132  Crouch Rocket — APS, stimulant, gas mask, smoke grenade.
+132  Crouch Rocket — [Legendary] APS, stimulant, gas mask, smoke grenade.
      Crouch for 2 s, stand up and start moving within 1 s to dash. Cooldown: 9 s.
 
-133  Drama Queen — revolver, camera, medkit, bandage.
+133  Drama Queen — [Epic] revolver, camera, medkit, bandage.
      The first time a boss comes within 5 m, you faint for 0.9 s, then bounce away.
 
-134  Organ Donor — PM, medkit ×2, camera.
+134  Organ Donor — [Legendary] PM, medkit ×2, camera.
      Leaves a medkit and a stimulant where you die.
 
-135  Smoke Will — Kiparis, smoke grenade, gas mask, medkit.
+135  Smoke Will — [Legendary] Kiparis, smoke grenade, gas mask, medkit.
      Releases a smoke grenade on death, which can cover the team’s retreat.
 
-136  Marathon Man — PB, camera, stimulant, flashbang.
+136  Marathon Man — [Epic] PB, camera, stimulant, flashbang.
      Drops a stimulant at your feet for every 35 m traveled on foot. Two drops per life.
 
-137  Double Propane — two propane tanks, no weapon or ammunition.
+137  Double Propane — [Legendary] two propane tanks, no weapon or ammunition.
      The second tank goes into the free hand once the first is confirmed. Dropped tanks are not
      replaced. This also applies if you join mid-round and draw this class at random. The host needs
-     version 2.6.2.
+     version 2.6.2 or later.

@@ -16,7 +16,7 @@ func _dir() -> String:
 
 
 func _enter_tree() -> void:
-	print(TAG, "Host HP 2.6.2 32P loader running from ", _dir())
+	print(TAG, "Host HP 2.6.5 32P loader running from ", _dir())
 	_add_lobby_setting()
 	get_tree().node_added.connect(_on_node_added)
 
